@@ -7,5 +7,7 @@ parameters:
         - ausstello.php
         - src
         - tests
+    excludePaths:
+        - tests/stubs
     bootstrapFiles:
         - tests/phpstan-bootstrap.php

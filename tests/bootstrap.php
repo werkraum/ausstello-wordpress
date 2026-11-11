@@ -8,3 +8,5 @@ require_once dirname(__DIR__) . '/vendor/autoload.php';
 if (!defined('ABSPATH')) {
     define('ABSPATH', sys_get_temp_dir() . '/ausstello-wordpress/');
 }
+
+require_once __DIR__ . '/stubs/WP_Error.php';
