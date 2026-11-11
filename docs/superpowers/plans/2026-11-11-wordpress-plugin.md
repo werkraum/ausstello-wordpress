@@ -354,14 +354,14 @@ Port von `integrations/typo3/Classes/Seo/SitemapItems.php` und Test.
   - Modify: `readme.md`, `CLAUDE.md` (Integrationen um `integrations/wordpress` ergänzen)
   - `.gitmodules` und Submodul-Zeiger (vorbereitet), `docs/integrations/wordpress-plugin.md` (Verweis, vorbereitet)
 
-- [ ] **Step 1:** Updater einbauen; prüfen, dass ohne GitHub-Spiegel nichts bricht (Fehler beim Abruf werden still geloggt, kein Admin-Fehler).
+- [ ] **Step 1:** Updater einbauen; prüfen, dass ohne GitHub-Mirror nichts bricht (Fehler beim Abruf werden still geloggt, kein Admin-Fehler).
 - [ ] **Step 2:** Release-Workflow schreiben; lokal das ZIP einmal mit denselben Schritten bauen und in einer frischen WordPress-Installation installieren (aktiviert, Blöcke da, keine Dev-Dateien im ZIP).
 - [ ] **Step 3:** README fertig.
 - [ ] **Step 4:** Backend: `bin/worktree integrations wordpress` in einem Worktree ausprobieren.
 - [ ] **Step 5:** Minimum-Lauf: Testinstanz mit PHP 8.2 und WordPress 6.5 (`ddev config --php-version=8.2`, `wp core download --version=6.5 --force`), `seo.spec.ts`, `flow.spec.ts`, `wordpress.spec.ts` grün; zurück auf den Normalstand.
 - [ ] **Step 6:** Commits: Plugin `feat(update): Updates ueber GitHub-Releases (MAINAUSSTELLO-162)`, `ci(release): Release-ZIP per GitHub Action (MAINAUSSTELLO-162)`, `docs(readme): Installation, Einstellungen, SEO, Seitenbaukaesten (MAINAUSSTELLO-162)`. Backend `chore(integrations): WordPress-Plugin als Submodul, Worktree-Unterstuetzung (MAINAUSSTELLO-162)`.
 
-**Erst wenn der GitHub-Spiegel steht (Team):** ersten Tag setzen, Release-ZIP prüfen, Update-Anzeige in einer Installation mit älterem Stand prüfen. Version und Tag nur auf ausdrücklichen Zuruf.
+**Erst wenn der GitHub-Mirror steht (Team):** ersten Tag setzen, Release-ZIP prüfen, Update-Anzeige in einer Installation mit älterem Stand prüfen. Version und Tag nur auf ausdrücklichen Zuruf.
 
 ---
 

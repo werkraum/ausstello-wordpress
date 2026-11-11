@@ -249,7 +249,7 @@ geprüft wird dort deshalb nur die Variante ohne SEO-Plugin.
 ### Release
 
 Version in `ausstello.php` (Plugin-Header und `AUSSTELLO_VERSION`) und `CHANGELOG.md` anheben,
-committen, Tag `x.y.z` setzen und pushen. Der GitLab-Push-Spiegel bringt das Tag nach
+committen, Tag `x.y.z` setzen und pushen. Der GitLab-Push-Mirror bringt das Tag nach
 github.com/werkraum/ausstello-wordpress; dort baut `.github/workflows/release.yml` mit
 `bin/build-zip` das `ausstello.zip` und hängt es an das GitHub-Release. Lokal dasselbe ZIP:
 

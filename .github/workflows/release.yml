@@ -1,7 +1,7 @@
 name: Release
 
-# Laeuft im oeffentlichen Spiegel github.com/werkraum/ausstello-wordpress, sobald dort
-# ein Tag x.y.z ankommt (Push-Spiegel aus GitLab). Haengt ausstello.zip an das
+# Laeuft im oeffentlichen Mirror github.com/werkraum/ausstello-wordpress, sobald dort
+# ein Tag x.y.z ankommt (Push-Mirror aus GitLab). Haengt ausstello.zip an das
 # GitHub-Release; daraus holt Plugin Update Checker die Updates im WordPress-Admin.
 
 on:

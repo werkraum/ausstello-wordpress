@@ -7,12 +7,12 @@ namespace Werkraum\Ausstello\Update;
 use YahnisElsts\PluginUpdateChecker\v5\PucFactory;
 
 /**
- * Updates im WordPress-Admin aus den GitHub-Releases des oeffentlichen Spiegels
+ * Updates im WordPress-Admin aus den GitHub-Releases des oeffentlichen Mirrors
  * (Spec Abschnitt 10) ueber Plugin Update Checker. Nur Releases mit angehaengtem
  * ausstello.zip zaehlen: der Quellcode-Zip von GitHub hat weder vendor/ noch build/
  * und wuerde das Plugin beim Update kaputt machen.
  *
- * Ohne Spiegel (oder ohne Netz) bricht nichts: Plugin Update Checker merkt sich den
+ * Ohne Mirror (oder ohne Netz) bricht nichts: Plugin Update Checker merkt sich den
  * Fehler still und fragt spaeter wieder.
  */
 final readonly class Updater

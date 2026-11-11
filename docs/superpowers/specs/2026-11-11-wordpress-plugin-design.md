@@ -24,7 +24,7 @@ Erfolg heißt: Die Browser-Tests der TYPO3-Extension (`seo.spec.ts`, `flow.spec.
 | # | Frage | Entscheidung | Grund |
 |---|---|---|---|
 | 1a | Repo | `landesgartenschau/ausstello-wordpress`, Submodul `integrations/wordpress` | wie TYPO3 |
-| 1b | Vertrieb | Öffentlicher Spiegel `github.com/werkraum/ausstello-wordpress`, Releases als GitHub-Release mit ZIP, Updates im WordPress-Admin über **Plugin Update Checker**. Kein wordpress.org. | Wie TYPO3/Next.js (privates GitLab, öffentlicher GitHub-Spiegel). Plugin ist ohne Vertrag nutzlos; kein Review, eigener Release-Takt (Daniel, 11.11.). |
+| 1b | Vertrieb | Öffentlicher Mirror `github.com/werkraum/ausstello-wordpress`, Releases als GitHub-Release mit ZIP, Updates im WordPress-Admin über **Plugin Update Checker**. Kein wordpress.org. | Wie TYPO3/Next.js (privates GitLab, öffentlicher GitHub-Mirror). Plugin ist ohne Vertrag nutzlos; kein Review, eigener Release-Takt (Daniel, 11.11.). |
 | 2 | Blöcke | Drei Blöcke: **ausstello Liste**, **ausstello Teaser Liste**, **ausstello Detail-Seite**; dazu je ein Shortcode und ein Shortcode-Generator im Admin. Kein „Alles in einem“. | Entscheidung mit Daniel. „Alles in einem“ entsteht über die Präfix-Einstellung (Abschnitt 4). |
 | 3 | SEO-Plugins | WordPress-Kern ohne SEO-Plugin, **Yoast SEO**, **Rank Math** | verbreitetste Plugins bei Kunden |
 | 4 | 404 | 404-Template des Themes (HTTP 404). Backend weg auf einer Detailadresse: normale Seite mit Hinweis statt Block, HTTP 503 + `Retry-After` | wie TYPO3 (Fehlerseite der Site); WordPress hat kein 503-Template |
@@ -241,8 +241,8 @@ Admin-Seite „ausstello → Shortcodes“ (für Nutzer mit `edit_pages`):
 ## 10. Vertrieb und Updates
 
 - Lizenz GPL-2.0-or-later (wie TYPO3), Plugin-Header mit `Update URI: https://github.com/werkraum/ausstello-wordpress`, damit WordPress nicht bei wordpress.org nach Updates sucht.
-- **Plugin Update Checker** (YahnisElsts, MIT) liest die GitHub-Releases des öffentlichen Spiegels.
-- Spiegel GitLab → GitHub einrichten (GitLab-Push-Mirror; Rechte in der GitHub-Organisation `werkraum` nötig – Team).
+- **Plugin Update Checker** (YahnisElsts, MIT) liest die GitHub-Releases des öffentlichen Mirrors.
+- Mirror GitLab → GitHub einrichten (GitLab-Push-Mirror; Rechte in der GitHub-Organisation `werkraum` nötig – Team).
 - Release: Tag `x.y.z` → GitHub Action prüft Version im Plugin-Header, baut Editor-JS, packt ein ZIP ohne `.ddev`, `.instance`, Tests und Doku (wie TYPO3 `ExcludeFromPackaging.php`), hängt es ans Release.
 - Pipeline kommt nach Version 1, ist aber Teil dieses Tickets.
 
@@ -294,4 +294,4 @@ Die TYPO3-Fälle portieren (`integrations/typo3/Tests/Unit/`, rund 85, Stand `e2
 
 ## Offene Punkte
 
-1. **GitHub-Spiegel** anlegen (Team, Rechte in `werkraum`).
+1. **GitHub-Mirror** anlegen (Team, Rechte in `werkraum`).
