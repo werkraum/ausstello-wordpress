@@ -1,0 +1,67 @@
+#!/bin/bash
+## Description: Testinstanz einrichten: WordPress, Plugin, Backend-Adresse (idempotent, -f erzwingt)
+## Usage: setup [-f]
+## Example: ddev setup -f
+# Laeuft bei jedem `ddev start` (post-start). Ist .instance/.setup da, passiert nichts.
+set -euo pipefail
+cd /var/www/html
+
+if [ -f .instance/.setup ] && [ "${1:-}" != "-f" ]; then
+    echo "setup: Testinstanz ist eingerichtet (setup -f erzwingt)."
+    exit 0
+fi
+
+step() { printf 'setup: %s\n' "$1"; }
+
+step "composer install (Plugin)"
+composer install --no-interaction --no-progress
+
+if [ ! -f .instance/public/wp-includes/version.php ]; then
+    step "WordPress herunterladen"
+    wp core download --locale=de_DE
+fi
+
+if [ ! -f .instance/public/wp-config.php ]; then
+    step "wp-config.php anlegen"
+    wp config create --dbname=db --dbuser=db --dbpass=db --dbhost=db --locale=de_DE --skip-check \
+        --extra-php <<'PHP'
+define('WP_ENVIRONMENT_TYPE', 'local');
+define('WP_DEBUG', true);
+define('WP_DEBUG_LOG', true);
+define('WP_DEBUG_DISPLAY', false);
+PHP
+fi
+
+if ! wp core is-installed 2>/dev/null; then
+    step "WordPress installieren"
+    wp core install --url="$DDEV_PRIMARY_URL" --title='ausstello Testinstanz' \
+        --admin_user=werkraum --admin_password='Werkraum123!' --admin_email=dev@werkraum.net \
+        --locale=de_DE --skip-email
+fi
+
+step "Plugin und Must-use-Plugins verlinken"
+ln -sfn /var/www/html .instance/public/wp-content/plugins/ausstello
+if [ ! -L .instance/public/wp-content/mu-plugins ]; then
+    rm -rf .instance/public/wp-content/mu-plugins
+    ln -s /var/www/html/.instance/mu-plugins .instance/public/wp-content/mu-plugins
+fi
+wp plugin activate ausstello
+
+# Bewusst mit Schraegstrich am Ende: so wird Entscheidung 6 (ausstello-Seiten ohne) getestet.
+# Ohne --hard: nginx liest keine .htaccess.
+step "Permalinks /%postname%/"
+wp rewrite structure '/%postname%/'
+
+step "Backend-Adresse ${AUSSTELLO_BACKEND_URL}"
+wp option update ausstello_backend_url "$AUSSTELLO_BACKEND_URL"
+wp option update ausstello_timeout 3
+wp option update ausstello_cache_max_lifetime 60
+
+if [ -f package.json ]; then
+    step "Editor-JS bauen"
+    npm ci --no-audit --no-fund
+    npm run build
+fi
+
+touch .instance/.setup
+echo "setup: fertig - ${DDEV_PRIMARY_URL}/wp-admin (werkraum / Werkraum123!)"

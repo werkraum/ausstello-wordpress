@@ -1,0 +1,6 @@
+#!/bin/bash
+## Description: SEO-Plugin umschalten: none, yoast oder rankmath - folgt mit Task 13
+## Usage: seo none|yoast|rankmath
+set -euo pipefail
+echo "seo: noch nicht umgesetzt (Plan, Task 13)." >&2
+exit 1

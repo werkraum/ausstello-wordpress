@@ -1,0 +1,6 @@
+#!/bin/bash
+## Description: Testseiten anlegen (Liste, Teaser, Detail, Praefix, Baukasten) - folgt mit Task 12
+## Usage: seed
+set -euo pipefail
+echo "seed: noch nicht umgesetzt (Plan, Task 12)." >&2
+exit 1

@@ -1,0 +1,21 @@
+# Testinstanz des Plugins (Spec Abschnitt 11). WordPress liegt in .instance/public,
+# das Plugin selbst ist das Projektverzeichnis und wird dorthin verlinkt.
+name: ausstello-wp-plugin
+type: wordpress
+docroot: .instance/public
+php_version: "8.3"
+webserver_type: nginx-fpm
+database:
+    type: mariadb
+    version: "10.11"
+# wp-config.php schreibt setup per WP-CLI selbst
+disable_settings_management: true
+timezone: Europe/Berlin
+composer_version: "2"
+nodejs_version: "20"
+web_environment:
+    # `ddev wp` findet WordPress von jedem Verzeichnis aus
+    - WP_CLI_CONFIG_PATH=/var/www/html/.instance/wp-cli.yml
+hooks:
+    post-start:
+        - exec: /var/www/html/.ddev/commands/web/setup
