@@ -19,11 +19,16 @@ final readonly class EditorAssets
     public const QUERY = ['view' => 'teaser', 'perPage' => 1];
 
     /**
-     * Nur im Editor: Das Filter-Modal fuer Mobilgeraete ist im Backend-CSS ein
-     * bildschirmfuellendes weisses Overlay, das erst das Backend-JS versteckt.
-     * Das JS laeuft im Editor nicht (die Vorschau soll nicht reagieren).
+     * Nur im Editor, wo das Backend-JS nicht laeuft (die Vorschau soll nicht reagieren):
+     * - Das Filter-Modal fuer Mobilgeraete ist im Backend-CSS ein bildschirmfuellendes
+     *   weisses Overlay, das erst das JS versteckt.
+     * - Orte und Kategorien sind native Mehrfachauswahlen, die erst TomSelect zum
+     *   Aufklappfeld macht; ohne JS schauen die Eintraege aus dem 44 px hohen Feld.
+     *   Kasten, Beschriftung und Pfeil bleiben wie im geschlossenen Feld.
      */
-    public const EDITOR_CSS = '.ausstello .ausstello-form-modal{display:none!important}';
+    public const EDITOR_CSS = '.ausstello .ausstello-form-modal{display:none!important}'
+        . '.ausstello form select[multiple]{overflow:hidden}'
+        . '.ausstello form select[multiple] option{display:none;color:transparent}';
 
     public function __construct(private EnvelopeClient $client, private Assets $assets)
     {

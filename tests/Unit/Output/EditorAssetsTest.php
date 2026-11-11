@@ -79,6 +79,12 @@ final class EditorAssetsTest extends TestCase
         self::assertStringContainsString('.ausstello .ausstello-form-modal{display:none!important}', EditorAssets::EDITOR_CSS);
     }
 
+    public function test_filterSelectEntriesDoNotPeekOutInTheEditor(): void
+    {
+        // Ohne TomSelect zeigt die native Mehrfachauswahl ihre Eintraege im Feld
+        self::assertStringContainsString('.ausstello form select[multiple] option{display:none', EditorAssets::EDITOR_CSS);
+    }
+
     public function test_modalFixAlsoWithoutBackendStylesheet(): void
     {
         Functions\when('wp_register_style')->justReturn(true);
