@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Werkraum\Ausstello;
 
+use Werkraum\Ausstello\Pages\RegistryHooks;
+
 /**
  * Einstiegspunkt des Plugins. Registriert die einzelnen Teile (Routing, Kopf,
  * Ausgabe, Admin, Sitemap) genau einmal je Anfrage.
@@ -39,6 +41,6 @@ final class Plugin
 
     private function register(): void
     {
-        // Die Teile kommen mit den folgenden Tasks hinzu.
+        (new RegistryHooks())->register();
     }
 }

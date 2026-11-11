@@ -10,3 +10,6 @@ if (!defined('ABSPATH')) {
 }
 
 require_once __DIR__ . '/stubs/WP_Error.php';
+require_once __DIR__ . '/stubs/wordpress/class-wp-block-parser-block.php';
+require_once __DIR__ . '/stubs/wordpress/class-wp-block-parser-frame.php';
+require_once __DIR__ . '/stubs/wordpress/class-wp-block-parser.php';
