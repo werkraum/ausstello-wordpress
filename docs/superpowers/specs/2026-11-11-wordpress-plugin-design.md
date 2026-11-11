@@ -160,7 +160,7 @@ Grundsatz: **Das Plugin kennt keinen Seitenbaukasten.** Es verlässt sich nur au
 | Assets | im `<head>` | am Seitenende (Punkt 6) |
 | Teaser | vollständig (hat keinen Kopf) | vollständig |
 
-Kein baukastenspezifischer Code, auch nicht auf Kundenwunsch – stattdessen eine **Prüfliste vor dem Livegang** in der README: Detail-Adresse hat Termintitel, Canonical auf sich selbst und JSON-LD; unbekannter Termin ist 404; `?filter[query]=a` auf der Liste ist `noindex`; `?page=2` ohne Weiterleitung; Seiten unter „Weitere ausstello-Seiten“ eingetragen. Greyd baut nach unserem Kenntnisstand auf Gutenberg auf und liefe dann wie Gutenberg; in der Umsetzung prüfen.
+Kein baukastenspezifischer Code, auch nicht auf Kundenwunsch – stattdessen eine **Prüfliste vor dem Livegang** in der README: Detail-Adresse hat Termintitel, Canonical auf die Termin-Adresse des Backends (ein Termin, eine Hauptadresse) und JSON-LD; unbekannter Termin ist 404; `?filter[query]=a` auf der Liste ist `noindex`; `?page=2` ohne Weiterleitung; Seiten unter „Weitere ausstello-Seiten“ eingetragen. Greyd ist kein Seitenbaukasten: es nutzt den nativen Block-Editor, dort gelten die Blöcke wie überall (Kaith, 11.11.).
 
 ## 6. Kopf
 

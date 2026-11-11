@@ -24,7 +24,6 @@ ausstello-Seiten“ eintragen (Art „Liste“ bzw. „Detail-Seite“).
   für Seiten hinter der letzten.
 - **Stylesheet und Skripte** reiht das Plugin erst beim Rendern ein; mit klassischen Themes bis
   WordPress 6.8 stehen sie am Seitenende (kurzes ungestyltes Aufblitzen möglich).
-- Greyd baut auf dem Block-Editor auf und sollte sich wie dieser verhalten; geprüft ist das nicht.
 
 **Prüfliste vor dem Livegang** (im Quelltext der Seite bzw. mit `curl -I`):
 
