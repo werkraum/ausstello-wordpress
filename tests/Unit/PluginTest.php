@@ -41,6 +41,9 @@ final class PluginTest extends TestCase
 
     public function test_boot_isIdempotent(): void
     {
+        Functions\when('get_option')->justReturn(null);
+        Functions\expect('add_shortcode')->times(3);
+
         Plugin::boot();
         $first = Plugin::instance();
         Plugin::boot();
