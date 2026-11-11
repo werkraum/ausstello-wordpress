@@ -118,6 +118,24 @@ final class PageRegistry
     }
 
     /**
+     * Detailseiten ohne Liste oder Teaser: ohne Termin ein 404 (Prefetch), also
+     * nicht in die Sitemaps von WordPress, Yoast und Rank Math.
+     *
+     * @return list<int>
+     */
+    public function detailOnlyPages(): array
+    {
+        $ids = [];
+        foreach ($this->pages as $id => $page) {
+            if ($page['detail'] && !$page['list'] && !$page['teaser']) {
+                $ids[] = $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
      * Aendert sich nur, wenn sich die Rewrite-Regeln aendern muessen (Detailseiten, ihre Pfade).
      */
     public function hash(): string

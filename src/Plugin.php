@@ -31,6 +31,8 @@ use Werkraum\Ausstello\Routing\RealPageWins;
 use Werkraum\Ausstello\Routing\DetailRoutes;
 use Werkraum\Ausstello\Routing\Rewrite;
 use Werkraum\Ausstello\Routing\SlashPolicy;
+use Werkraum\Ausstello\Sitemap\SitemapSource;
+use Werkraum\Ausstello\Sitemap\Sitemaps;
 
 /**
  * Einstiegspunkt des Plugins. Registriert die einzelnen Teile (Routing, Kopf,
@@ -102,6 +104,7 @@ final class Plugin
         (new Blocks($renderer))->register();
         (new EditorAssets($client, $assets, $settings))->register();
         (new OptionsController($client))->register();
+        (new Sitemaps(new SitemapSource($client)))->register();
     }
 
     private static function isRest(): bool

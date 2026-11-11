@@ -135,8 +135,8 @@ test('Besucher bekommen kein X-Robots-Tag', async ({page}) => {
     }
 });
 
-test('Sitemap enthaelt Kundenadressen', async ({page, baseURL}) => {
-    test.fixme(true, 'Sitemap folgt mit Plan Task 14');
+/** Sitemap-Index der Variante und alle Teil-Sitemaps (Abruf im Browser, siehe unten) */
+const sitemaps = async (page: Page) => {
     // Abruf per fetch im Browser: der Browser vertraut dem DDEV-Zertifikat, und page.goto
     // wuerde bei Yoast/Rank Math das XSLT-gerenderte HTML statt des XML liefern.
     await page.goto('/');
@@ -145,11 +145,31 @@ test('Sitemap enthaelt Kundenadressen', async ({page, baseURL}) => {
         return {status: r.status, body: await r.text()};
     }, url);
     const index = await get(seo === 'none' ? '/wp-sitemap.xml' : '/sitemap_index.xml');
-    const link = index.body.match(/<loc>([^<]*ausstello[^<]*\.xml)<\/loc>/);
-    expect(link, 'Sitemap-Index enthaelt keine ausstello-Sitemap').not.toBeNull();
-    const sitemap = await get((link as RegExpMatchArray)[1].replace(/&amp;/g, '&'));
-    expect(sitemap.status).toBe(200);
-    expect(sitemap.body).toContain(`<loc>${baseURL}/veranstaltungen/`);
+    expect(index.status).toBe(200);
+    const locs = [...index.body.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+
+    return {get, locs};
+};
+
+test('Sitemap enthaelt Kundenadressen', async ({page, baseURL}) => {
+    const {get, locs} = await sitemaps(page);
+    const own = locs.filter((loc) => /\/(wp-sitemap-ausstello-\d+|ausstello-sitemap\d*)\.xml$/.test(loc));
+    // 3964 Termine in den Entwicklungsdaten: mehrere Dateien (Kern 2000, Yoast 1000, Rank Math nach Einstellung)
+    expect(own.length, 'ausstello-Sitemaps im Index').toBeGreaterThan(1);
+    for (const loc of [own[0], own[own.length - 1]]) {
+        const sitemap = await get(loc);
+        expect(sitemap.status, loc).toBe(200);
+        expect(sitemap.body).toMatch(new RegExp(`<loc>${escapeRegExp(baseURL as string)}/veranstaltungen/[A-Za-z0-9-]+</loc>`));
+    }
+});
+
+test('Sitemap: Detail-Seite ohne Termin fehlt, Liste ist drin', async ({page, baseURL}) => {
+    const {get, locs} = await sitemaps(page);
+    const pageSitemaps = locs.filter((loc) => /(wp-sitemap-posts-page-\d+|page-sitemap\d*)\.xml$/.test(loc));
+    expect(pageSitemaps.length, 'Seiten-Sitemap im Index').toBeGreaterThan(0);
+    const bodies = (await Promise.all(pageSitemaps.map(get))).map((r) => r.body).join('');
+    expect(bodies).toMatch(new RegExp(`<loc>${escapeRegExp(baseURL as string)}/veranstaltungen/?</loc>`));
+    expect(bodies).not.toMatch(new RegExp(`<loc>${escapeRegExp(baseURL as string)}/veranstaltungen/detail/?</loc>`));
 });
 
 test('Teaser und Liste auf einer Seite: Stylesheet nur einmal', async ({page}) => {

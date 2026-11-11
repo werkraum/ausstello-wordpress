@@ -122,6 +122,16 @@ final class PageRegistryTest extends TestCase
         self::assertArrayNotHasKey(99, $pages, 'geloeschte Seite zaehlt nicht');
     }
 
+    public function test_detailOnlyPages_areNotFoundWithoutTermin(): void
+    {
+        $this->seed();
+
+        // Seite 3 hat Liste und Detail: ohne Termin zeigt sie die Liste, bleibt also in der Sitemap
+        $registry = $this->build(['extra_pages' => [['pageId' => 9, 'type' => 'detail'], ['pageId' => 3, 'type' => 'detail']]]);
+
+        self::assertSame([4, 9], $registry->detailOnlyPages());
+    }
+
     public function test_detailPages(): void
     {
         $this->seed();

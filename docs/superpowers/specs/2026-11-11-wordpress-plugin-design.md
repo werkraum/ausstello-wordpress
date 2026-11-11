@@ -227,6 +227,9 @@ Admin-Seite „ausstello → Shortcodes“ (für Nutzer mit `edit_pages`):
 - Kern: eigener Provider (`wp_sitemaps_add_provider`) mit den Einträgen aus `/einbettung/v2/sitemap`.
 - Yoast und Rank Math ersetzen die Kern-Sitemaps: dort eine eigene Sub-Sitemap einhängen (Mechanismus im Plan prüfen).
 - `SitemapItems` wie TYPO3: `loc` nur `http(s)`, `lastmod` ISO 8601 parsen, sonst Abrufzeit.
+- Mehrere Dateien, so viele Einträge je Datei wie das jeweilige System vorgibt (Kern 2000, Yoast 1000 über `wpseo_sitemap_entries_per_page`, Rank Math nach Einstellung); Yoast/Rank Math: `ausstello-sitemap.xml`, `ausstello-sitemap2.xml` …, Kern: `wp-sitemap-ausstello-1.xml` ….
+- Detailseiten ohne Liste/Teaser (ohne Termin ein 404) fehlen in allen drei Sitemaps.
+- Rank Math cacht Sitemaps und leert sie nur bei Änderungen in WordPress; für die ausstello-Sitemap und den Index ist sein Cache aus (die Termine ändern sich im Backend). Es gilt der eigene Cache (höchstens die eingestellte Lebensdauer). Yoasts Sitemap-Cache ist von Haus aus aus.
 
 ## 9. CSP, Datenschutz, Seitencache
 

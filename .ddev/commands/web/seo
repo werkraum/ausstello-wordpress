@@ -37,6 +37,9 @@ case "${1:-}" in
         # Einrichtung gibt Rank Math im Frontend nichts aus (Spike, Abschnitt 5).
         wp eval '(new \RankMath\Installer())->activation(false);'
         wp option update rank_math_registration_skip 1
+        # Rank Math cacht Sitemaps und leert sie nur bei Aenderungen, die es selbst sieht -
+        # Seiten aus ddev seed (waehrend es aus war) fehlten sonst.
+        wp eval '\RankMath\Sitemap\Cache::invalidate_storage();'
         ;;
     *)
         echo "Aufruf: ddev seo none|yoast|rankmath" >&2
