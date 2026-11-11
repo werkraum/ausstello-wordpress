@@ -9,12 +9,11 @@ use Werkraum\Ausstello\Config\Settings;
 /**
  * Baut die Registry neu auf, wenn sich Seiten oder wiederverwendbare Bloecke
  * aendern (speichern, Status, loeschen, verschieben). Gesammelt und einmal am
- * Ende der Anfrage, auch bei Massenbearbeitung. Aendern sich die Detailseiten,
- * merkt sich das Plugin, dass die Rewrite-Regeln neu erzeugt werden muessen.
+ * Ende der Anfrage, auch bei Massenbearbeitung. Ob die Rewrite-Regeln neu
+ * erzeugt werden muessen, entscheidet Routing\Rewrite anhand ihrer Signatur.
  */
 final class RegistryHooks
 {
-    public const REWRITE_DIRTY_OPTION = 'ausstello_rewrite_dirty';
     private const POST_TYPES = ['page', 'wp_block'];
 
     private bool $pending = false;
@@ -50,13 +49,9 @@ final class RegistryHooks
      */
     public static function rebuildNow(): PageRegistry
     {
-        $old = PageRegistry::fromOption();
-        $new = PageRegistry::build(new WpPageSource(), PageScanner::forWordPress(), Settings::fromWordPress());
-        update_option(PageRegistry::OPTION, $new->toArray(), true);
-        if ($new->hash() !== $old->hash()) {
-            update_option(self::REWRITE_DIRTY_OPTION, 1, true);
-        }
+        $registry = PageRegistry::build(new WpPageSource(), PageScanner::forWordPress(), Settings::fromWordPress());
+        update_option(PageRegistry::OPTION, $registry->toArray(), true);
 
-        return $new;
+        return $registry;
     }
 }

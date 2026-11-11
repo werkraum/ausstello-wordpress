@@ -43,3 +43,5 @@ if (!is_readable(AUSSTELLO_DIR . 'vendor/autoload.php')) {
 require_once AUSSTELLO_DIR . 'vendor/autoload.php';
 
 add_action('plugins_loaded', [Werkraum\Ausstello\Plugin::class, 'boot']);
+register_activation_hook(__FILE__, [Werkraum\Ausstello\Routing\Rewrite::class, 'activate']);
+register_deactivation_hook(__FILE__, [Werkraum\Ausstello\Routing\Rewrite::class, 'deactivate']);

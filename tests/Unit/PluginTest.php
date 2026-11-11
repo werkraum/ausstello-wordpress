@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Werkraum\Ausstello\Tests\Unit;
 
+use Brain\Monkey\Functions;
 use Werkraum\Ausstello\Plugin;
+use Werkraum\Ausstello\Routing\Rewrite;
 
 final class PluginTest extends TestCase
 {
@@ -16,7 +18,11 @@ final class PluginTest extends TestCase
 
     public function test_pluginFile_definesConstantsAndHooksBoot(): void
     {
-        require_once dirname(__DIR__, 2) . '/ausstello.php';
+        $file = dirname(__DIR__, 2) . '/ausstello.php';
+        Functions\expect('register_activation_hook')->once()->with($file, [Rewrite::class, 'activate']);
+        Functions\expect('register_deactivation_hook')->once()->with($file, [Rewrite::class, 'deactivate']);
+
+        require_once $file;
 
         self::assertSame('0.0.0', AUSSTELLO_VERSION);
         self::assertSame(realpath(dirname(__DIR__, 2) . '/ausstello.php'), realpath(AUSSTELLO_FILE));
