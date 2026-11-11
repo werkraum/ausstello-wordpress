@@ -41,6 +41,7 @@ Erfolg heißt: Die Browser-Tests der TYPO3-Extension (`seo.spec.ts`, `flow.spec.
 | – | CI | `.gitlab-ci.yml` im Plugin-Repo: PHPUnit auf PHP 8.2 und 8.4, PHPStan; E2E lokal in DDEV vor jedem Release | Backend-CI sähe nur den Submodul-Zeiger, nicht die Branches und MRs des Plugins; Next.js liegt im Backend-Repo, das Plugin nicht |
 | – | Präfix-Zuordnung | Einstellung „Detail-Präfix → Detail-Seite“ (global) | `/veranstaltungen/<titel>` ohne „Alles in einem“ |
 | – | Generator-Verlauf | Für alle Redakteure gemeinsam; benannte Einträge bleiben, unbenannte rotieren | Verlauf und Favoriten in einer Liste |
+| – | Canonical bei `noindex` (Spike, 11.11.) | Ohne SEO-Plugin `noindex` **und** Canonical wie TYPO3; mit Yoast/Rank Math nur `noindex`, kein eigener Canonical | Beide Plugins unterdrücken den Canonical auf `noindex`-Seiten bewusst (Google rät von der Kombination ab); `noindex` hält die Filterseiten in jedem Fall aus dem Index. Nicht gegen das SEO-Plugin arbeiten (Kaith, 11.11.) |
 
 ## 1. Vertrag (Kurzfassung)
 
@@ -169,7 +170,7 @@ Regeln wie TYPO3 (`EnvelopeApplier`, `ApplyCanonical`), als reine Klasse `HeadRu
 - **Meta** (`description`, `robots`, `meta[]`): erster Wert je Schlüssel ersetzt den der Seite/des SEO-Plugins, weitere ergänzen (mehrere `og:image`).
 - **Robots nur verschärfen:** ohne `noindex`/`nofollow` ignoriert.
 - **Links und JSON-LD** nur vom ersten Envelope, JSON-LD mit `JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_UNICODE`.
-- **Canonical:** Envelope-Canonical gewinnt; ein Envelope ohne Canonical (Teaser) löscht keinen, egal in welcher Reihenfolge. Liste ohne Filter und ohne Envelope-Canonical: Canonical der Seite + `page=N` für 2–10000 (`CanonicalPage`). Gefilterte Liste: Canonical der ungefilterten Liste aus dem Envelope, `noindex,follow`.
+- **Canonical:** Envelope-Canonical gewinnt; ein Envelope ohne Canonical (Teaser) löscht keinen, egal in welcher Reihenfolge. Liste ohne Filter und ohne Envelope-Canonical: Canonical der Seite + `page=N` für 2–10000 (`CanonicalPage`). Gefilterte Liste: Canonical der ungefilterten Liste aus dem Envelope, `noindex,follow`. Mit Yoast oder Rank Math entfällt der Canonical auf `noindex`-Seiten, weil das SEO-Plugin ihn unterdrückt; das Plugin gibt dann keinen eigenen aus (`docs/spike-wordpress-mechanik.md`, Abschnitt 5).
 
 **Adapter** – jeder sorgt dafür, dass jeder Tag genau einmal im Kopf steht:
 
@@ -270,7 +271,7 @@ Die TYPO3-Fälle portieren (`integrations/typo3/Tests/Unit/`, rund 85, Stand `e2
 
 ### Browser-Tests (Playwright, `.instance/e2e`)
 
-- **SEO** (`seo.spec.ts` portiert): Detail mit `<title>` = h1, Canonical = aufgerufene Adresse ohne Redirect, `og:title`, kein `noindex`, JSON-LD `Event` mit `url`; unbekannter Slug → 404; `/impressum/foo`, `/foo`, `/themen/kinder/foo` → 404; zwei Detail-Blöcke → ein `h1`; `?filter[query]=a` → `noindex`, Canonical `/veranstaltungen`; `?page=2` → Canonical mit `page=2`, `rel=prev`, kein Redirect; kein `X-Robots-Tag`; Sitemap mit `…/veranstaltungen/detail/…`; Teaser + Liste → Stylesheet einmal; keine doppelten Title-/Canonical-/Description-/`og:*`-Tags.
+- **SEO** (`seo.spec.ts` portiert): Detail mit `<title>` = h1, Canonical = aufgerufene Adresse ohne Redirect, `og:title`, kein `noindex`, JSON-LD `Event` mit `url`; unbekannter Slug → 404; `/impressum/foo`, `/foo`, `/themen/kinder/foo` → 404; zwei Detail-Blöcke → ein `h1`; `?filter[query]=a` → `noindex`, Canonical `/veranstaltungen` (mit Yoast/Rank Math: kein Canonical); `?page=2` → Canonical mit `page=2`, `rel=prev`, kein Redirect; kein `X-Robots-Tag`; Sitemap mit `…/veranstaltungen/detail/…`; Teaser + Liste → Stylesheet einmal; keine doppelten Title-/Canonical-/Description-/`og:*`-Tags.
 - **Neu für WordPress:** `/veranstaltungen/` → 301 auf `/veranstaltungen`; Präfix-Adresse 200; `/klassisch` mit Kopf und Assets; Ausschluss-Seite zeigt den Tag nicht in der Filterleiste; **Baukasten:** `/baukasten-termin/<slug>` mit Termintitel, Canonical, JSON-LD, unbekannter Slug 404; `/baukasten?filter[query]=a` `noindex`; `/baukasten?page=2` ohne Weiterleitung, Canonical mit `page=2` (das ist die Prüfliste aus Abschnitt 5 als Test).
 - **Ablauf** (`flow.spec.ts` portiert): Tag-Chip filtert, Weiter blättert, Detail, Lightbox, mobiles Filtermodal, keine Konsolenfehler, Filterfelder in ihrer Spalte.
 - **Anmeldung** (neu, nicht von TYPO3 kopiert – die Vorlage prüft noch `<ausstello-anmeldung>`): Button öffnet Modal, Formular lädt, Absenden zeigt Erfolg; überspringen ohne Termin mit Anmeldung.
