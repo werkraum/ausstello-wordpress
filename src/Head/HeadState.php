@@ -35,6 +35,24 @@ final readonly class HeadState
     }
 
     /**
+     * Erster Wert eines Meta-Schluessels (der, der den Wert der Seite ersetzt).
+     */
+    public function first(string $key): ?string
+    {
+        return $this->meta[$key][0] ?? null;
+    }
+
+    public function noindex(): bool
+    {
+        return in_array('noindex', $this->robotsTokens(), true);
+    }
+
+    public function nofollow(): bool
+    {
+        return in_array('nofollow', $this->robotsTokens(), true);
+    }
+
+    /**
      * Endgueltiger Canonical (Port von TYPO3 ApplyCanonical): der des Backends gewinnt;
      * sonst der der Seite, bei Seite 2 ff. mit page=N; gefilterte Seiten verweisen auf
      * die ungefilterte Basis ohne page.
@@ -55,5 +73,13 @@ final readonly class HeadState
         }
 
         return CanonicalPage::withPage($pageCanonical, $get['page'] ?? null);
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function robotsTokens(): array
+    {
+        return $this->robots === null ? [] : array_map('trim', explode(',', strtolower($this->robots)));
     }
 }

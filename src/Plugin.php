@@ -11,6 +11,8 @@ use Werkraum\Ausstello\Client\WpHttpFetcher;
 use Werkraum\Ausstello\Config\Settings;
 use Werkraum\Ausstello\Head\CoreHead;
 use Werkraum\Ausstello\Head\HeadState;
+use Werkraum\Ausstello\Head\RankMathHead;
+use Werkraum\Ausstello\Head\YoastHead;
 use Werkraum\Ausstello\Output\Assets;
 use Werkraum\Ausstello\Output\Blocks;
 use Werkraum\Ausstello\Output\EditorAssets;
@@ -80,6 +82,8 @@ final class Plugin
 
         (new PrefetchHooks(new Prefetch($client, PageScanner::forWordPress(), $builder, $settings, $state, $log), $state, $assets))->register();
         (new CoreHead($state))->register();
+        (new YoastHead($state))->register();
+        (new RankMathHead($state))->register();
         $renderer = new Renderer(
             $client,
             $builder,

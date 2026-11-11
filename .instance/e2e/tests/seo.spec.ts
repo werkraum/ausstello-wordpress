@@ -45,10 +45,20 @@ test('Detail: Titel, Canonical, OpenGraph, JSON-LD und robots im echten Kopf', a
     await expect(page.locator('head link[rel="canonical"]')).toHaveAttribute('href', url);
     await expect(page.locator('head meta[property="og:title"]')).toHaveAttribute('content', /.+/);
     await expect(page.locator('head meta[name="robots"][content*="noindex"]')).toHaveCount(0);
-    const ld = JSON.parse(await page.locator('head script[type="application/ld+json"]').first().innerText());
-    expect(ld['@type']).toBe('Event');
-    expect(ld.url).toBe(url);
+    // Neben unserem Event-Block steht bei Yoast/Rank Math deren Graph
+    const blocks = (await page.locator('head script[type="application/ld+json"]').allInnerTexts()).map((t) => JSON.parse(t));
+    const events = blocks.filter((ld) => ld['@type'] === 'Event');
+    expect(events).toHaveLength(1);
+    expect(events[0].url).toBe(url);
     await expectNoDuplicateHeadTags(page);
+});
+
+test('Detail: Schema-Graph des SEO-Plugins zeigt auf den Termin, nicht auf die Detail-Seite', async ({page, baseURL}) => {
+    const url = await detailUrl(page);
+    await page.goto(url);
+    for (const text of await page.locator('script[type="application/ld+json"]').allInnerTexts()) {
+        expect(text.replaceAll('\\/', '/')).not.toContain(`${baseURL}/veranstaltungen/detail`);
+    }
 });
 
 test('Detail unter der Detail-Seite: derselbe Termin, Canonical auf die Hauptform', async ({page}) => {

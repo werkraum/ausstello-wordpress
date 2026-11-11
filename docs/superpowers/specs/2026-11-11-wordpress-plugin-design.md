@@ -130,7 +130,7 @@ Für ausstello-Seiten (gefunden oder unter „Weitere ausstello-Seiten“) und f
 
 Problem (Auftrag 5.1): Blöcke rendern in `the_content`, also **nach** `wp_head` und Statuscode. Deshalb:
 
-1. **`template_redirect`, frühe Priorität.** Was auf der Seite steht, kommt aus zwei Quellen:
+1. **Action `wp`, Priorität 20** (nach der Schrägstrich-Regel auf `wp` 19; nicht erst `template_redirect`, weil Rank Math auf `wp` 25 Titel und Canonical festlegt). Was auf der Seite steht, kommt aus zwei Quellen:
    - **Die Adresse (Detail):** Hat die Rewrite-Regel ein Segment geliefert (Query-Var `ausstello_termin`), ist das ein Detail-Aufruf – unabhängig davon, womit die Seite gebaut ist. Der Detail-Envelope hängt nur vom Segment und der globalen Listen-Seite ab (der Block hat keine Einstellungen), also wird er hier immer geholt.
    - **Der Inhalt (Liste, Teaser):** `PageScanner` sucht in `post_content` – `parse_blocks()` rekursiv inkl. wiederverwendbarer Blöcke (`core/block`) und Muster, Shortcodes per Regex. Für jedes Element baut `ListQueryBuilder` die Anfrage und `EnvelopeClient` holt den Envelope.
    `PageState` merkt sich jeden Envelope unter einem Schlüssel aus Elementtyp und Anfrage.
@@ -177,8 +177,10 @@ Regeln wie TYPO3 (`EnvelopeApplier`, `ApplyCanonical`), als reine Klasse `HeadRu
 | | Titel | Description, Open Graph, Twitter | Robots | Canonical | Links, JSON-LD |
 |---|---|---|---|---|---|
 | Kern | `pre_get_document_title` / `document_title_parts` | selbst in `wp_head` | `wp_robots` | `get_canonical_url` | `wp_head` |
-| Yoast | `wpseo_title` | `wpseo_metadesc`, `wpseo_opengraph_*`, `wpseo_twitter_*`; eigene nur für Schlüssel, die Yoast nicht ausgibt | `wpseo_robots` | `wpseo_canonical` | `wp_head` (JSON-LD als eigener Block neben Yoasts Graph) |
-| Rank Math | `rank_math/frontend/title` | `rank_math/frontend/description`, `rank_math/opengraph/*` | `rank_math/frontend/robots` | `rank_math/frontend/canonical` | `wp_head` |
+| Yoast | Werte in Yoasts Presentation (`wpseo_frontend_presentation`, dazu `wpseo_robots_array` für den Weg über `wp_robots`), damit Yoasts Schema-Graph denselben Titel, Canonical und Permalink nutzt; eigene Tags nur für Schlüssel, die Yoast nicht ausgibt (z. B. `og:image:alt`) | ebenso | ebenso | ebenso | `wp_head` (JSON-LD als eigener Block neben Yoasts Graph) |
+| Rank Math | `rank_math/frontend/title` | `rank_math/frontend/description`, `rank_math/opengraph/{facebook\|twitter}/*` (ausgegebene Schlüssel werden vermerkt, der Rest kommt selbst), Bilder über `…/add_images` statt der Seitenbilder | `rank_math/frontend/robots` | `rank_math/frontend/canonical` | `wp_head` |
+
+**Titel mit SEO-Plugin:** In dessen Titel ersetzt das Plugin den Seitennamen (als ganzes Wort) bzw. Yoasts `%%title%%` durch den Titel aus dem Envelope; Trennzeichen und Name der Website bleiben wie eingestellt. Ein eigener SEO-Titel ohne den Seitennamen wird ganz durch den Envelope-Titel ersetzt. Rank Math legt Titel und Canonical schon auf `wp` (Priorität 25) fest, deshalb läuft der Vorababruf auf `wp` 20 (Abschnitt 5).
 
 Die Filternamen sind der Stand der Planung; der Umsetzungsplan prüft sie gegen die aktuellen Versionen, die E2E-Tests (keine doppelten Tags) sichern sie ab. Gibt es ein SEO-Plugin außer Yoast/Rank Math, greift der Kern-Adapter; doppelte Tags sind dann möglich (README).
 

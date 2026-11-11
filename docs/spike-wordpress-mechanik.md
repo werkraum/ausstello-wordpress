@@ -131,3 +131,11 @@ Alle drei geprüft: Termin-Eintrag erscheint, ausgeschlossene Seite fehlt. Mit Y
 2. **Segment-Prüfung** (Spec Abschnitt 5, Punkt 2.1): Die Rewrite-Regel liefert bei `abc%0A` die Query-Var `abc`. Prüfung zusätzlich am rohen Pfad nötig (Umsetzung, keine Spec-Änderung).
 3. **Assets** (Spec Abschnitt 5, Punkt 6, und Tabelle Seitenbaukästen): Rückfall-Assets landen in Block-Themes und ab WordPress 6.9 auch in klassischen Themes im `<head>`, nur klassisch bis 6.8 im Footer. Module in klassischen Themes immer im Footer. Besser als angenommen, keine Änderung nötig.
 4. **Rank Math ohne Einrichtung** gibt nichts aus: Die Adapter-Wahl (Plan Task 10/13: `class_exists('RankMath')`) muss prüfen, ob das Rank-Math-Frontend tatsächlich läuft, sonst setzt das Plugin Filter, die nie aufgerufen werden, und die Seite bekommt gar keinen Termin-Kopf.
+
+## Nachtrag aus Task 13 (Yoast 28.8, Rank Math 1.0.282)
+
+- **Yoast:** Die Einzelfilter (`wpseo_title`, `wpseo_canonical` …) ändern nur die Meta-Tags; Yoasts Schema-Graph liest Titel, Canonical und Permalink (`@id`) direkt aus der Presentation und zeigte weiter auf die Detail-Seite ohne Termin (404). Deshalb setzt das Plugin die Werte in der Presentation (`wpseo_frontend_presentation`). Yoasts `wp_robots`-Anbindung holt die Presentation ohne diesen Filter; `wpseo_robots_array` (mit der Presentation als zweitem Argument) fängt diesen Weg ab. Der Titel steht dort noch als Vorlage (`%%title%% %%sep%% %%sitename%%`).
+- **Rank Math** legt Titel und Canonical schon auf der Action `wp` (Priorität 25, `Replace_Variables\Manager::setup`) fest und behält sie. Vorababruf und Schrägstrich-Regel laufen deshalb auf `wp` 20 bzw. 19 statt auf `template_redirect`. Rank Maths Graph (WebPage, Article) folgt dann den Filtern.
+- Rank Math gibt jeden Social-Tag über `rank_math/opengraph/{facebook|twitter}/{eigenschaft}` aus; daran lässt sich ablesen, welche Schlüssel es ausgegeben hat. Bilder: `rank_math/opengraph/facebook/add_images` und `rank_math/opengraph/pre_set_{featured|content|default}_image` (truthy = Seitenbild überspringen).
+- Rank Math gibt auf Seiten Lesezeit-Labels (`twitter:label1`/`data1`) und ein `Article`-Rich-Snippet aus; beides bleibt (Einstellung im SEO-Plugin).
+

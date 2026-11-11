@@ -14,10 +14,7 @@ use Werkraum\Ausstello\Request\PageState;
  */
 final readonly class CoreHead
 {
-    /** Praefixe, die als property statt name ausgegeben werden (Open Graph und Verwandte) */
-    private const PROPERTY_PREFIXES = ['og:', 'article:', 'fb:', 'profile:', 'book:', 'music:', 'video:', 'product:', 'event:'];
-
-    public function __construct(private PageState $state, private HeadTags $tags = new HeadTags())
+    public function __construct(private PageState $state, private HeadPrinter $printer = new HeadPrinter())
     {
     }
 
@@ -59,19 +56,18 @@ final readonly class CoreHead
      */
     public function robots(array $robots): array
     {
-        $value = $this->active()?->robots;
-        if ($value === null) {
+        $state = $this->active();
+        if ($state === null || $state->robots === null) {
             return $robots;
         }
-        $tokens = array_map('trim', explode(',', strtolower($value)));
-        if (in_array('noindex', $tokens, true)) {
+        if ($state->noindex()) {
             $robots['noindex'] = true;
             unset($robots['index']);
         }
-        if (in_array('nofollow', $tokens, true)) {
+        if ($state->nofollow()) {
             $robots['nofollow'] = true;
             unset($robots['follow']);
-        } elseif (in_array('follow', $tokens, true) && empty($robots['nofollow'])) {
+        } elseif (empty($robots['nofollow']) && in_array('follow', array_map('trim', explode(',', strtolower($state->robots))), true)) {
             $robots['follow'] = true;
         }
 
@@ -81,50 +77,13 @@ final readonly class CoreHead
     public function printHead(): void
     {
         $state = $this->active();
-        if ($state === null) {
-            return;
-        }
-        $lines = [];
-        foreach ($state->meta as $key => $values) {
-            $attribute = self::isProperty($key) ? 'property' : 'name';
-            foreach ($values as $content) {
-                $lines[] = '<meta ' . $attribute . '="' . esc_attr($key) . '" content="' . esc_attr($content) . '">';
-            }
-        }
-        $links = $this->tags->linkHtml(['links' => $state->links]);
-        $jsonLd = $this->tags->jsonLdHtml(['jsonLd' => $state->jsonLd]);
-        foreach ([$links, $jsonLd] as $html) {
-            if ($html !== '') {
-                $lines[] = $html;
-            }
-        }
-        if ($lines !== []) {
-            echo implode("\n", $lines) . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput -- oben escaped bzw. HeadTags
+        if ($state !== null) {
+            echo $this->printer->html($state); // phpcs:ignore WordPress.Security.EscapeOutput -- HeadPrinter escaped
         }
     }
 
-    /**
-     * Kopfdaten nur, wenn kein SEO-Plugin zustaendig ist, die Seite normal
-     * ausgeliefert wird und es etwas anzuwenden gibt.
-     */
     private function active(): ?HeadState
     {
-        if (HeadOutput::adapter() !== HeadOutput::CORE || $this->state->status !== 200) {
-            return null;
-        }
-        $state = $this->state->headState();
-
-        return $state->rendered ? $state : null;
-    }
-
-    private static function isProperty(string $key): bool
-    {
-        foreach (self::PROPERTY_PREFIXES as $prefix) {
-            if (str_starts_with($key, $prefix)) {
-                return true;
-            }
-        }
-
-        return false;
+        return HeadOutput::active($this->state, HeadOutput::adapter() === HeadOutput::CORE);
     }
 }

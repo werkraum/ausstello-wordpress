@@ -19,6 +19,8 @@ final class PageState
     public ?RequestContext $context = null;
     public ?Envelope $detail = null;
     public int $status = 200;
+    /** Titel der aufgerufenen Seite (roh), fuer den Titel mit SEO-Plugin */
+    public string $pageTitle = '';
     private bool $detailRendered = false;
     private ?HeadState $urlHead = null;
     /** @var array<string, Envelope> */

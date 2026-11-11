@@ -35,6 +35,7 @@ final readonly class Prefetch
     public function run(RequestContext $context, PageInfo $page): int
     {
         $this->state->context = $context;
+        $this->state->pageTitle = $page->title;
         $elements = $this->scanner->scan($page->content);
         $entry = $page->registryEntry;
         $types = array_fill_keys(array_map(static fn ($e): string => $e->type, $elements), true);

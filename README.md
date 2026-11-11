@@ -53,7 +53,9 @@ npm --prefix .instance/e2e test         # alle Specs; einzelne: npm --prefix .in
 - Der Anmelde-Test legt bei jedem Lauf eine echte Anmeldung im Backend an (Mail in Mailpit).
 - Chromium muss dem mkcert-CA vertrauen (`mkcert -install` mit `~/.pki/nssdb`). Geht das auf dem
   Rechner nicht (Server ohne Desktop): `AUSSTELLO_E2E_INSECURE=1 npm --prefix .instance/e2e test`.
-- `AUSSTELLO_SEO=yoast|rankmath` setzt die Erwartungen für das aktive SEO-Plugin (`ddev seo` folgt).
+- SEO-Plugin umschalten: `ddev seo none|yoast|rankmath` (installiert beim ersten Mal); die Tests
+  erwarten dazu `AUSSTELLO_SEO=<variante>`. Alle drei Varianten nacheinander (SEO- und
+  WordPress-Tests, danach wieder ohne SEO-Plugin): `npm --prefix .instance/e2e run test:seo`.
 
 ## Lizenz
 

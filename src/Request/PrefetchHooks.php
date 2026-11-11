@@ -9,11 +9,16 @@ use Werkraum\Ausstello\Pages\PageRegistry;
 use Werkraum\Ausstello\Routing\DetailRoutes;
 
 /**
- * Bindet Prefetch an WordPress: template_redirect (nach der Schraegstrich-Regel),
- * Status 404/503 setzen, Assets frueh einreihen.
+ * Bindet Prefetch an WordPress: Action wp, Prioritaet 20 (nach der
+ * Schraegstrich-Regel, die Abfrage steht schon), Status 404/503 setzen, Assets
+ * frueh einreihen. Nicht erst template_redirect: Rank Math legt auf wp (25) Titel
+ * und Canonical der Seite fest und behaelt sie - bis dahin muss der Kopf stehen.
  */
 final readonly class PrefetchHooks
 {
+    /** Vor Rank Math (wp, 25), nach SlashPolicy (wp, 19) */
+    public const PRIORITY = 20;
+
     public function __construct(
         private Prefetch $prefetch,
         private PageState $state,
@@ -23,7 +28,7 @@ final readonly class PrefetchHooks
 
     public function register(): void
     {
-        add_action('template_redirect', [$this, 'run'], 2);
+        add_action('wp', [$this, 'run'], self::PRIORITY);
         add_action('wp_enqueue_scripts', [$this, 'enqueue']);
     }
 

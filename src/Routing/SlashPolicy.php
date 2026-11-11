@@ -12,12 +12,14 @@ use Werkraum\Ausstello\Pages\PageRegistry;
  * (Query bleibt), ohne -> 200 (redirect_canonical dort aus). WordPress' eigene
  * Links auf diese Seiten kommen ohne Schraegstrich. Uebrige Seiten bleiben, wie
  * sie sind.
+ *
+ * Die Weiterleitung laeuft auf wp (19), vor dem Abruf beim Backend (PrefetchHooks, 20).
  */
 final class SlashPolicy
 {
     public function register(): void
     {
-        add_action('template_redirect', [$this, 'redirect'], 1);
+        add_action('wp', [$this, 'redirect'], 19);
         add_filter('redirect_canonical', [$this, 'disableCanonicalRedirect']);
         add_filter('page_link', [$this, 'pageLink'], 10, 2);
     }

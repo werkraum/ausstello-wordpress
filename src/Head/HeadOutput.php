@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Werkraum\Ausstello\Head;
 
+use Werkraum\Ausstello\Request\PageState;
+
 /**
- * Waehlt, wer den Kopf ausgibt: Yoast SEO, Rank Math (Task 13) oder ohne
- * SEO-Plugin der Kern-Adapter. Entschieden erst beim Ausgeben - Rank Math laedt
- * sein Frontend spaet und gibt ohne Einrichtung nichts aus (Spike Abschnitt 5).
+ * Waehlt, wer den Kopf ausgibt: Yoast SEO, Rank Math oder ohne SEO-Plugin der
+ * Kern-Adapter. Entschieden erst beim Ausgeben - Rank Math laedt sein Frontend
+ * spaet und gibt ohne Einrichtung nichts aus (Spike Abschnitt 5); dann gilt der
+ * Kern-Adapter, sonst bekaeme die Seite gar keinen Termin-Kopf.
  */
 final class HeadOutput
 {
@@ -25,5 +28,19 @@ final class HeadOutput
         }
 
         return self::CORE;
+    }
+
+    /**
+     * Kopfdaten fuer einen Adapter: nur wenn er zustaendig ist, die Seite normal
+     * ausgeliefert wird und mindestens ein Envelope angewendet wurde.
+     */
+    public static function active(PageState $state, bool $responsible): ?HeadState
+    {
+        if (!$responsible || $state->status !== 200) {
+            return null;
+        }
+        $head = $state->headState();
+
+        return $head->rendered ? $head : null;
     }
 }

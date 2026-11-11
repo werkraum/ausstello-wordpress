@@ -4,7 +4,7 @@
 
 **Goal:** Ein WordPress-Plugin, das Liste, Teaser und Detail aus dem ausstello-Backend (Envelope v2) einbindet – mit vollständigen SEO-Daten im echten `<head>`, echten 404/503, Sitemap, drei Blöcken, Shortcodes mit Generator und Updates über GitHub-Releases.
 
-**Architecture:** Dünne Hülle wie die TYPO3-Extension 2.0. Reine Logik (Client, Anfrage, Kopfregeln, Segment, Sitemap) ohne WordPress, aus `integrations/typo3/Classes` portiert und ohne WordPress getestet. Darum herum WordPress-Anbindung: Rewrite-Regeln und Schrägstrich-Regel für ausstello-Seiten, Vorababruf in `template_redirect` (Detail aus der Adresse, Liste/Teaser aus dem Inhalt), Kopf-Adapter für Kern/Yoast/Rank Math, Blöcke und Shortcodes über einen gemeinsamen Renderer.
+**Architecture:** Dünne Hülle wie die TYPO3-Extension 2.0. Reine Logik (Client, Anfrage, Kopfregeln, Segment, Sitemap) ohne WordPress, aus `integrations/typo3/Classes` portiert und ohne WordPress getestet. Darum herum WordPress-Anbindung: Rewrite-Regeln und Schrägstrich-Regel für ausstello-Seiten, Vorababruf auf `wp` (Detail aus der Adresse, Liste/Teaser aus dem Inhalt), Kopf-Adapter für Kern/Yoast/Rank Math, Blöcke und Shortcodes über einen gemeinsamen Renderer.
 
 **Tech Stack:** PHP ≥ 8.2, WordPress ≥ 6.5 (Script Modules), Composer (PSR-4), PHPUnit 11 + Brain Monkey, PHPStan, `@wordpress/scripts` für das Editor-JS, Plugin Update Checker 5, DDEV + WP-CLI, Playwright.
 
@@ -205,7 +205,7 @@ Grundlage: Spike-Ergebnisse (Task 3, Steps 3 und 4).
 - Create: `src/Routing/DetailRoutes.php` (rein: aus Registry + Präfix-Einstellung die Liste `regex → pageId`)
 - Create: `src/Routing/Rewrite.php` (`init`: `add_rewrite_rule(..., 'top')` je Eintrag, Query-Var `ausstello_termin`; ist `ausstello_rewrite_dirty` gesetzt, einmal `flush_rewrite_rules(false)` und Flag löschen; Aktivierung/Deaktivierung flushen)
 - Create: `src/Routing/RealPageWins.php` (Filter `request`: `ausstello_termin` gesetzt und `get_page_by_path(<präfix>/<segment>)` existiert → Anfrage auf diese Seite umschreiben)
-- Create: `src/Routing/SlashPolicy.php` (Filter `page_link` ohne Schrägstrich für ausstello-Seiten; `redirect_canonical` → `false` auf ausstello-Seiten und Detailadressen; `template_redirect` Priorität 1: Pfad endet auf `/` und ist nicht `/` → `wp_safe_redirect(home_url(untrailingslashit($path)) . query, 301)`)
+- Create: `src/Routing/SlashPolicy.php` (Filter `page_link` ohne Schrägstrich für ausstello-Seiten; `redirect_canonical` → `false` auf ausstello-Seiten und Detailadressen; `wp` Priorität 19 (ursprünglich `template_redirect` 1): Pfad endet auf `/` und ist nicht `/` → `wp_safe_redirect(home_url(untrailingslashit($path)) . query, 301)`)
 - Create: `src/Routing/PageParam.php` (Filter `request`: auf ausstello-Seiten `page` aus den Query-Vars entfernen)
 - Test: `tests/Unit/Routing/DetailRoutesTest.php`, `SlashPolicyTest.php` (reine Zielberechnung `redirectTarget(string $requestUri): ?string`)
 
@@ -220,7 +220,7 @@ Grundlage: Spike-Ergebnisse (Task 3, Steps 3 und 4).
 
 **Files:**
 - Create: `src/Request/PageState.php` (je Anfrage: Envelopes nach Schlüssel `type|sha1(query)`, `detailRendered`, `HeadRules`)
-- Create: `src/Request/Prefetch.php` (`template_redirect` Priorität 2, nach `SlashPolicy`)
+- Create: `src/Request/Prefetch.php` (Action `wp` Priorität 20, nach `SlashPolicy` auf `wp` 19 und vor Rank Math auf `wp` 25; ursprünglich `template_redirect` 2, in Task 13 vorgezogen)
 - Create: `src/Output/Renderer.php` (`render(ElementSettings): string`)
 - Create: `src/Output/Assets.php` (CSS/JS/Inline aus `HeadState`; früh im `wp_enqueue_scripts`, spät beim Rendern)
 - Create: `src/Head/CoreHead.php` (Ausgabe über Kern-Filter, Namen laut Spike)

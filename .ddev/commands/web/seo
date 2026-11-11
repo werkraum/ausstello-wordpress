@@ -1,6 +1,48 @@
 #!/bin/bash
-## Description: SEO-Plugin umschalten: none, yoast oder rankmath - folgt mit Task 13
+## Description: SEO-Plugin der Testinstanz umschalten: none, yoast oder rankmath
 ## Usage: seo none|yoast|rankmath
+## Example: ddev seo yoast
+# Installiert das Plugin beim ersten Mal (aktuelle Version von wordpress.org) und
+# deaktiviert das jeweils andere. Die Browser-Tests erwarten dazu AUSSTELLO_SEO.
 set -euo pipefail
-echo "seo: noch nicht umgesetzt (Plan, Task 13)." >&2
-exit 1
+cd /var/www/html
+
+YOAST=wordpress-seo
+RANKMATH=seo-by-rank-math
+
+ensure() {
+    wp plugin is-installed "$1" || wp plugin install "$1"
+    wp plugin activate "$1"
+}
+
+off() {
+    if wp plugin is-active "$1" 2>/dev/null; then
+        wp plugin deactivate "$1"
+    fi
+}
+
+case "${1:-}" in
+    none)
+        off "$YOAST"
+        off "$RANKMATH"
+        ;;
+    yoast)
+        off "$RANKMATH"
+        ensure "$YOAST"
+        ;;
+    rankmath)
+        off "$YOAST"
+        ensure "$RANKMATH"
+        # wp plugin activate fuehrt die Installation von Rank Math nicht aus, und ohne
+        # Einrichtung gibt Rank Math im Frontend nichts aus (Spike, Abschnitt 5).
+        wp eval '(new \RankMath\Installer())->activation(false);'
+        wp option update rank_math_registration_skip 1
+        ;;
+    *)
+        echo "Aufruf: ddev seo none|yoast|rankmath" >&2
+        exit 1
+        ;;
+esac
+
+wp rewrite flush
+echo "seo: ${1} aktiv - Browser-Tests mit AUSSTELLO_SEO=${1}"
