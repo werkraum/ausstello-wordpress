@@ -38,7 +38,7 @@ $seedRemove = static function (): int {
     return count($ids);
 };
 
-$seedPage = static function (string $title, string $slug, string $content, int $parent = 0): int {
+$seedPage = static function (string $title, string $slug, string $content, int $parent = 0, array $meta = []): int {
     $id = wp_insert_post(wp_slash([
         'post_type' => 'page',
         'post_status' => 'publish',
@@ -46,7 +46,7 @@ $seedPage = static function (string $title, string $slug, string $content, int $
         'post_name' => $slug,
         'post_content' => $content,
         'post_parent' => $parent,
-        'meta_input' => [AUSSTELLO_SEED_META => '1'],
+        'meta_input' => [AUSSTELLO_SEED_META => '1'] + $meta,
     ]), true);
     if ($id instanceof WP_Error) {
         WP_CLI::error(sprintf('Seite "%s": %s', $title, $id->get_error_message()));
@@ -98,11 +98,19 @@ $seedPage('Ohne Kinder', 'ohne-kinder', $block('liste', ['excludeSecondaryCatego
 // Klassischer Inhalt ohne Block-Markup, nur Shortcodes
 $seedPage('Klassisch', 'klassisch', "<p>Termine im klassischen Inhalt.</p>\n\n[ausstello_liste]\n\n[ausstello_teaser per_page=\"3\"]");
 $seedPage('Impressum', 'impressum', $paragraph('Musterfirma, Musterstraße 1, 12345 Musterstadt.'));
+// Seitenbaukasten (Must-use-Plugin ausstello-baukasten.php): Inhalt kommt nicht aus post_content
+$builderNote = $paragraph('Diesen Inhalt ersetzt der Seitenbaukasten.');
+$builderList = $seedPage('Baukasten', 'baukasten', $builderNote, 0, ['_ausstello_baukasten' => 'liste']);
+$builderDetail = $seedPage('Baukasten-Termin', 'baukasten-termin', $builderNote, 0, ['_ausstello_baukasten' => 'detail']);
 
 update_option('show_on_front', 'page');
 update_option('page_on_front', $start);
 update_option(Settings::OPTIONS['list_page'], $list);
 update_option(Settings::OPTIONS['prefix_mapping'], ['prefix' => '/veranstaltungen/', 'pageId' => $detail]);
+update_option(Settings::OPTIONS['extra_pages'], [
+    ['pageId' => $builderList, 'type' => 'list'],
+    ['pageId' => $builderDetail, 'type' => 'detail'],
+]);
 
 // Registry neu; die Rewrite-Regeln erzeugt der naechste Aufruf (ddev seed: wp rewrite flush)
 Rewrite::activate();

@@ -3,7 +3,7 @@
     "private": true,
     "scripts": {
         "test": "NODE_EXTRA_CA_CERTS=\"${NODE_EXTRA_CA_CERTS:-$(mkcert -CAROOT)/rootCA.pem}\" playwright test",
-        "test:seo": "for seo in none yoast rankmath; do (cd ../.. && ddev seo $seo) && AUSSTELLO_SEO=$seo npm test -- tests/seo.spec.ts tests/wordpress.spec.ts || { (cd ../.. && ddev seo none); exit 1; }; done; cd ../.. && ddev seo none"
+        "test:seo": "for seo in none yoast rankmath; do (cd ../.. && ddev seo $seo) && AUSSTELLO_SEO=$seo npm test -- tests/seo.spec.ts tests/wordpress.spec.ts tests/baukasten.spec.ts || { (cd ../.. && ddev seo none); exit 1; }; done; cd ../.. && ddev seo none"
     },
     "devDependencies": {
         "@playwright/test": "^1.64.0"

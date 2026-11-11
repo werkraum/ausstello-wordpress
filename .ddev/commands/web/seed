@@ -1,5 +1,5 @@
 #!/bin/bash
-## Description: Testseiten anlegen (Liste, Teaser, Detail, Praefix, Klassisch) - wiederholbar
+## Description: Testseiten anlegen (Liste, Teaser, Detail, Praefix, Klassisch, Baukasten) - wiederholbar
 ## Usage: seed
 ## Example: ddev seed
 set -euo pipefail
