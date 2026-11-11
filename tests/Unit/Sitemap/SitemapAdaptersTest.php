@@ -70,6 +70,18 @@ final class SitemapAdaptersTest extends TestCase
         self::assertSame($url, $exclude->rankMath($url, 'term', (object) ['term_id' => 4]));
     }
 
+    // --- Kern ---
+
+    public function test_core_ownSitemapPages_skipWordPress404Check(): void
+    {
+        $sitemaps = new \Werkraum\Ausstello\Sitemap\Sitemaps(self::source(1));
+        foreach (['ausstello' => true, 'page' => false, '' => false] as $sitemap => $expected) {
+            Functions\when('get_query_var')->justReturn($sitemap);
+            self::assertSame($expected, $sitemaps->skip404(false), (string) $sitemap);
+        }
+        self::assertTrue($sitemaps->skip404(true), 'Entscheidung eines anderen Plugins bleibt');
+    }
+
     // --- Yoast ---
 
     public function test_yoast_index_onePerPage(): void

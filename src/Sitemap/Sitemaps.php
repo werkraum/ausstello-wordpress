@@ -28,6 +28,7 @@ final readonly class Sitemaps
     public function register(): void
     {
         add_action('init', [$this, 'registerCore']);
+        add_filter('pre_handle_404', [$this, 'skip404']);
         add_filter('wp_sitemaps_posts_query_args', [$this->exclude, 'core'], 10, 2);
 
         // Yoast legt $wpseo_sitemaps auf init (Prioritaet 1) an
@@ -38,6 +39,22 @@ final readonly class Sitemaps
         add_filter('rank_math/sitemap/providers', [$this->rankMath, 'providers']);
         add_filter('rank_math/sitemap/enable_caching', [$this->rankMath, 'caching']);
         add_filter('rank_math/sitemap/entry', [$this->exclude, 'rankMath'], 10, 3);
+    }
+
+    /**
+     * WordPress bis mindestens 6.5 setzt fuer /wp-sitemap-ausstello-2.xml schon vor der
+     * Sitemap den Status 404: Es haelt paged=2 fuer Seite 2 der Beitraege, und die gibt
+     * es auf kleinen Websites nicht. Die Sitemap kommt dann vollstaendig, aber mit 404.
+     * Fuer die eigene Sitemap entscheidet deshalb der Kern-Renderer allein (er setzt bei
+     * leerer Seite selbst einen 404).
+     */
+    public function skip404(mixed $bypass): mixed
+    {
+        if ($bypass) {
+            return $bypass;
+        }
+
+        return get_query_var('sitemap') === SitemapPages::TYPE;
     }
 
     public function registerCore(): void
