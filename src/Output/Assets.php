@@ -15,14 +15,23 @@ final class Assets
 {
     private const INLINE_HANDLE = 'ausstello-style-variables';
 
-    private bool $inlineAdded = false;
-
     public function enqueue(HeadState $state): void
+    {
+        $this->enqueueStyles($state);
+        foreach ($state->js as $handle => $src) {
+            wp_enqueue_script_module($handle, $src, [], null);
+        }
+    }
+
+    /**
+     * Nur CSS und Inline-Variablen - fuer den Editor, der keine Ausgabe-Skripte braucht.
+     */
+    public function enqueueStyles(HeadState $state): void
     {
         foreach ($state->css as $handle => $href) {
             wp_enqueue_style($handle, $href, [], null);
         }
-        if ($state->inlineCss !== null && !$this->inlineAdded) {
+        if ($state->inlineCss !== null) {
             $handle = array_key_first($state->css);
             if ($handle === null) {
                 // Ohne Stylesheet (Backend ohne Build) die Variablen an einen leeren Handle haengen
@@ -30,11 +39,13 @@ final class Assets
                 wp_register_style($handle, false, [], null);
                 wp_enqueue_style($handle);
             }
-            wp_add_inline_style($handle, $state->inlineCss);
-            $this->inlineAdded = true;
-        }
-        foreach ($state->js as $handle => $src) {
-            wp_enqueue_script_module($handle, $src, [], null);
+            // Je Stil-Registry nur einmal: WordPress sammelt die Editor-Assets mit
+            // einer frischen Registry (_wp_get_iframed_editor_assets), ein Merker hier
+            // wuerde die Variablen dort verschlucken.
+            $after = wp_styles()->get_data($handle, 'after');
+            if (!is_array($after) || !in_array($state->inlineCss, $after, true)) {
+                wp_add_inline_style($handle, $state->inlineCss);
+            }
         }
     }
 }

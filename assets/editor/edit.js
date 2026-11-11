@@ -48,10 +48,16 @@ function PresetPanels( { attributes, setAttributes } ) {
 	);
 }
 
+/**
+ * Vorschau ohne Interaktion: Links, Filterformular und Blaettern reagieren im
+ * Editor nicht, ein Klick waehlt nur den Block aus.
+ */
 function Preview( { name, attributes } ) {
 	return (
 		<div { ...useBlockProps() }>
-			<ServerSideRender block={ name } attributes={ attributes } />
+			<div style={ { pointerEvents: 'none' } } inert="">
+				<ServerSideRender block={ name } attributes={ attributes } />
+			</div>
 		</div>
 	);
 }

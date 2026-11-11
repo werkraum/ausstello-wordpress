@@ -13,6 +13,7 @@ use Werkraum\Ausstello\Head\CoreHead;
 use Werkraum\Ausstello\Head\HeadState;
 use Werkraum\Ausstello\Output\Assets;
 use Werkraum\Ausstello\Output\Blocks;
+use Werkraum\Ausstello\Output\EditorAssets;
 use Werkraum\Ausstello\Output\Renderer;
 use Werkraum\Ausstello\Output\Shortcodes;
 use Werkraum\Ausstello\Pages\PageScanner;
@@ -95,6 +96,7 @@ final class Plugin
         );
         (new Shortcodes($renderer))->register();
         (new Blocks($renderer))->register();
+        (new EditorAssets($client, $assets))->register();
         (new OptionsController($client))->register();
     }
 
