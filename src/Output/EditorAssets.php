@@ -18,6 +18,13 @@ final readonly class EditorAssets
 {
     public const QUERY = ['view' => 'teaser', 'perPage' => 1];
 
+    /**
+     * Nur im Editor: Das Filter-Modal fuer Mobilgeraete ist im Backend-CSS ein
+     * bildschirmfuellendes weisses Overlay, das erst das Backend-JS versteckt.
+     * Das JS laeuft im Editor nicht (die Vorschau soll nicht reagieren).
+     */
+    public const EDITOR_CSS = '.ausstello .ausstello-form-modal{display:none!important}';
+
     public function __construct(private EnvelopeClient $client, private Assets $assets)
     {
     }
@@ -38,6 +45,9 @@ final readonly class EditorAssets
         }
         $rules = new HeadRules();
         $rules->apply($envelope, '');
-        $this->assets->enqueueStyles($rules->state());
+        $handle = $this->assets->enqueueStyles($rules->state());
+        if ($handle !== null) {
+            Assets::addInlineOnce($handle, self::EDITOR_CSS);
+        }
     }
 }

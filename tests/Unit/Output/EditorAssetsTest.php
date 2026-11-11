@@ -70,7 +70,23 @@ final class EditorAssetsTest extends TestCase
         $this->editorAssets([$answer], true)->enqueue();
 
         self::assertSame(['https://b.example/a.css'], $this->styles);
-        self::assertSame(['.ausstello{--x:1}'], $this->inline);
+        self::assertSame(['.ausstello{--x:1}', EditorAssets::EDITOR_CSS], $this->inline);
+    }
+
+    public function test_filterModalStaysHiddenInTheEditor(): void
+    {
+        // Das Backend-CSS zeigt das Modal als Vollbild-Overlay; nur das Backend-JS versteckt es
+        self::assertStringContainsString('.ausstello .ausstello-form-modal{display:none!important}', EditorAssets::EDITOR_CSS);
+    }
+
+    public function test_modalFixAlsoWithoutBackendStylesheet(): void
+    {
+        Functions\when('wp_register_style')->justReturn(true);
+        $answer = Fixture::ok(['assets' => ['css' => [], 'js' => [], 'inlineCss' => '.ausstello{--x:1}']]);
+
+        $this->editorAssets([$answer], true)->enqueue();
+
+        self::assertSame(['.ausstello{--x:1}', EditorAssets::EDITOR_CSS], $this->inline);
     }
 
     public function test_variablesOnlyOncePerStyleRegistry(): void
@@ -80,11 +96,11 @@ final class EditorAssetsTest extends TestCase
 
         $editorAssets->enqueue();
         $editorAssets->enqueue();
-        self::assertSame(['.ausstello{--x:1}'], $this->inline, 'gleiche Registry: einmal');
+        self::assertSame(['.ausstello{--x:1}', EditorAssets::EDITOR_CSS], $this->inline, 'gleiche Registry: einmal');
 
         $this->inline = [];
         $editorAssets->enqueue();
-        self::assertSame(['.ausstello{--x:1}'], $this->inline, 'frische Registry (Editor-iframe): wieder');
+        self::assertSame(['.ausstello{--x:1}', EditorAssets::EDITOR_CSS], $this->inline, 'frische Registry (Editor-iframe): wieder');
     }
 
     public function test_frontendIsLeftToThePageEnvelope(): void
