@@ -1,0 +1,13 @@
+/* Shortcode-Generator */
+.ausstello-admin .ausstello-code { width: min(100%, 42em); }
+.ausstello-admin .ausstello-result { background: #fff; border-left: 4px solid #2271b1; padding: 4px 16px 12px; margin: 16px 0; }
+.ausstello-admin .ausstello-type label { margin-right: 1.5em; }
+.ausstello-admin .ausstello-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(18em, 1fr)); gap: 16px; }
+.ausstello-admin .ausstello-preset { background: #fff; border: 1px solid #c3c4c7; padding: 8px 12px; }
+.ausstello-admin .ausstello-preset legend { font-weight: 600; padding: 0 4px; }
+.ausstello-admin .ausstello-choices { max-height: 12em; overflow: auto; border: 1px solid #dcdcde; padding: 4px 8px; margin: 4px 0; }
+.ausstello-admin .ausstello-choices label { display: block; line-height: 1.8; }
+.ausstello-admin .ausstello-choices-legend { display: block; font-style: italic; color: #50575e; }
+.ausstello-admin .ausstello-inline { display: inline; }
+.ausstello-admin .ausstello-highlight td { background: #f0f6fc; }
+.ausstello-admin [hidden] { display: none !important; }

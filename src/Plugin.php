@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Werkraum\Ausstello;
 
+use Werkraum\Ausstello\Admin\AdminActions;
+use Werkraum\Ausstello\Admin\Menu;
+use Werkraum\Ausstello\Admin\SettingsPage;
+use Werkraum\Ausstello\Admin\ShortcodePage;
 use Werkraum\Ausstello\Client\EnvelopeClient;
 use Werkraum\Ausstello\Client\Log;
 use Werkraum\Ausstello\Client\TransientCache;
@@ -103,8 +107,20 @@ final class Plugin
         (new Shortcodes($renderer))->register();
         (new Blocks($renderer))->register();
         (new EditorAssets($client, $assets, $settings))->register();
-        (new OptionsController($client))->register();
-        (new Sitemaps(new SitemapSource($client)))->register();
+        $options = new OptionsController($client);
+        $options->register();
+        $sitemap = new SitemapSource($client);
+        (new Sitemaps($sitemap))->register();
+
+        if (is_admin()) {
+            $cache = new TransientCache();
+            (new AdminActions(static function () use ($cache): void {
+                $cache->flush();
+            }))->register();
+            $settingsPage = new SettingsPage($client, $sitemap);
+            $settingsPage->register();
+            (new Menu($settingsPage, new ShortcodePage($options)))->register();
+        }
     }
 
     private static function isRest(): bool

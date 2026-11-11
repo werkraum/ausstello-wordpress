@@ -218,7 +218,8 @@ Schlüssel: `per_page`, `filterbar`, `locations`, `tags`, `primary_category`, `s
 
 Admin-Seite „ausstello → Shortcodes“ (für Nutzer mit `edit_pages`):
 
-- Formular wie die Block-Seitenleiste: Art (Liste/Teaser/Detail), Anzahl, Filterleiste, Vorauswahl inkl. „ausschließen“.
+- Formular wie die Block-Seitenleiste: Art (Liste/Teaser/Detail), Anzahl, Filterleiste, Vorauswahl inkl. „ausschließen“. Erzeugt wird beim Absenden auf dem Server, mit derselben Logik wie bei den Blöcken; „Ins Formular“ lädt einen Verlaufseintrag zum Abwandeln.
+- Menü: „ausstello“ oben in der Seitenleiste mit „Shortcodes“ (Recht `edit_pages`) und „Einstellungen“ (`manage_options`).
 - Darunter der fertige Shortcode mit „Kopieren“. Jeder erzeugte Shortcode landet im Verlauf.
 - **Verlauf** (eine Option je Seite, gemeinsam für alle): Shortcode, Datum, Nutzer, optionaler Name. Einträge lassen sich kopieren, benennen und einzeln löschen. Unbenannte rotieren nach den letzten 30 heraus; **benannte bleiben**, bis sie jemand löscht (Favoriten). Gleicher Shortcode ein zweites Mal → kein neuer Eintrag, sondern nach oben.
 

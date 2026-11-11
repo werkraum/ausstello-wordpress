@@ -42,6 +42,7 @@ final class PluginTest extends TestCase
     public function test_boot_isIdempotent(): void
     {
         Functions\when('get_option')->justReturn(null);
+        Functions\when('is_admin')->justReturn(true);
         Functions\expect('add_shortcode')->times(3);
 
         Plugin::boot();

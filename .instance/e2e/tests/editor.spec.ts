@@ -1,6 +1,7 @@
 import {execFileSync} from 'node:child_process';
 import path from 'node:path';
 import {expect, test, type Frame, type Page} from '@playwright/test';
+import {login} from './helpers';
 
 // Vorschau im Block-Editor (Plan Task 12, Step 6a). Sichert die Regeln in
 // EditorAssets::EDITOR_CSS gegen Aenderungen am Backend-Markup ab, bis das Backend
@@ -13,11 +14,7 @@ const wp = (...args: string[]) => execFileSync('ddev', ['wp', ...args], {cwd: PL
 test.describe.configure({mode: 'serial'});
 
 const openEditor = async (page: Page, pagePath: string): Promise<Frame> => {
-    await page.goto('/wp-login.php');
-    await page.locator('#user_login').fill('werkraum');
-    await page.locator('#user_pass').fill('Werkraum123!');
-    await page.locator('#wp-submit').click();
-    await page.waitForURL(/wp-admin/);
+    await login(page);
 
     await page.goto(pagePath);
     const edit = await page.locator('#wp-admin-bar-edit a').getAttribute('href');
@@ -41,6 +38,12 @@ const backendStylesheets = (frame: Frame) => frame.evaluate(() => [...document.q
     .map((link) => ({href: link.href, loaded: link.sheet !== null})));
 
 test('Editor: Vorschau im ausstello-Design ohne Ueberdeckung und ohne durchscheinende Filtereintraege', async ({page}) => {
+    // Vorgabe (an), auch wenn ein abgebrochener Lauf den Schalter aus gelassen hat
+    try {
+        wp('option', 'delete', 'ausstello_editor_styles');
+    } catch {
+        // war nicht gesetzt
+    }
     const frame = await openEditor(page, '/themen/kinder');
 
     const sheets = await backendStylesheets(frame);

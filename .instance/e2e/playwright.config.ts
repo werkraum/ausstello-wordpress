@@ -13,5 +13,10 @@ export default defineConfig({
         locale: 'de-DE',
         timezoneId: 'Europe/Berlin',
     },
-    projects: [{name: 'chromium', use: {...devices['Desktop Chrome']}}],
+    projects: [
+        {name: 'chromium', use: {...devices['Desktop Chrome']}, testIgnore: /(admin|editor)\.spec\.ts/},
+        // Beide aendern Einstellungen (Editor-Vorschau, Backend-Adresse): nacheinander, nie gleichzeitig
+        {name: 'admin', use: {...devices['Desktop Chrome']}, testMatch: /admin\.spec\.ts/},
+        {name: 'editor', use: {...devices['Desktop Chrome']}, testMatch: /editor\.spec\.ts/, dependencies: ['admin']},
+    ],
 });
