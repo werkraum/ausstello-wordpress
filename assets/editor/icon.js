@@ -1,6 +1,6 @@
 /**
  * Das ausstello-Zeichen (kleines "a" aus der Schrift des Backends, Rethink Sans 800,
- * wie im Backend-Menue und im Favicon) - gleicher Pfad wie assets/icon.svg.
+ * wie im Backend-Menue und im Favicon) - gleicher Pfad wie assets/icon.svg (dort mit mehr Rand fuers Admin-Menue).
  */
 import { createElement } from '@wordpress/element';
 import { SVG, Path } from '@wordpress/primitives';
