@@ -1,13 +1,156 @@
 # ausstello für WordPress
 
-Bindet Termine aus dem ausstello-Backend in WordPress-Seiten ein: Liste mit Filtern, Teaser und
-Detailseite mit vollständigen SEO-Daten im Seitenkopf. Gerendert wird im Backend; das Plugin holt
-je Aufruf einen Envelope (`/einbettung/v2`) und baut ihn in die Seite ein.
+Termine aus ausstello auf der eigenen WordPress-Seite: Liste mit Filtern, Teaser und Detailseite.
+Gerendert wird im ausstello-Backend; das Plugin holt je Seitenaufruf das fertige HTML samt SEO-Daten
+(`/einbettung/v2`) und trägt Titel, Canonical, Meta-Tags, JSON-LD und die Assets in den echten
+Seitenkopf ein – ohne SEO-Plugin, mit Yoast SEO oder mit Rank Math.
 
-Voraussetzungen: PHP ≥ 8.2, WordPress ≥ 6.5.
+## Voraussetzungen
 
-> Die README wird mit der Umsetzung vervollständigt (Installation, Einstellungen, SEO-Plugins,
-> Seitenbaukästen, CSP, Datenschutz). Entscheidungen: `docs/superpowers/specs/2026-11-11-wordpress-plugin-design.md`.
+PHP 8.2 oder neuer, WordPress 6.5 oder neuer. Getestet mit PHP 8.2 + WordPress 6.5 (Minimum) und
+PHP 8.3 + der aktuellen WordPress-Version. Permalinks mit „Beitragsname“ oder einer anderen
+sprechenden Struktur (nicht „Einfach“).
+
+## Installation
+
+1. `ausstello.zip` aus den Releases unter https://github.com/werkraum/ausstello-wordpress/releases
+   laden (das ZIP am Release, nicht „Source code“ – nur das ZIP enthält `vendor/` und das
+   Editor-JavaScript).
+2. In WordPress unter **Plugins → Installieren → Plugin hochladen** hochladen und aktivieren.
+3. Unter **ausstello → Einstellungen** die Backend-Adresse eintragen (siehe unten).
+
+## Updates
+
+Neue Versionen erscheinen im WordPress-Admin wie bei Plugins aus wordpress.org (Plugin Update
+Checker liest die GitHub-Releases). Ein Release ohne angehängtes `ausstello.zip` wird nie als
+Update angeboten. Ist GitHub nicht erreichbar, prüft WordPress später erneut; die Seite bleibt
+unberührt.
+
+## Einstellungen
+
+**ausstello → Einstellungen** (Administratoren):
+
+- **Backend-Adresse** – z. B. `https://mein.ausstello.de`. Nur Host und Port zählen.
+  - Steht das Backend hinter HTTP Basic Auth (z. B. Staging), den Benutzer in die Adresse
+    schreiben (`https://benutzer@staging.example`) und das Passwort ins Feld darunter. Das Passwort
+    wird nie angezeigt; ein leer gelassenes Feld behält das gespeicherte. Die Zugangsdaten gehen
+    nur beim Abruf durch WordPress mit und erscheinen nie in Seiten, Asset-Adressen, Logs oder
+    Cache-Schlüsseln. Besucher laden Stylesheets, Skripte und Bilder aber weiterhin direkt vom
+    Backend – `/output/` und `/files/` müssen deshalb ohne Basic Auth erreichbar sein.
+- **Zeitlimit** – so lange wartet die Seite höchstens auf das Backend (Vorgabe 3 Sekunden).
+- **Max. Cache-Lebensdauer** – höchstens so lange wird eine Antwort gehalten (Vorgabe 300
+  Sekunden, 0 = immer frisch). „Cache leeren“ auf derselben Seite holt alles neu.
+- **Listen-Seite** – Ziel des „Zurück“-Links im Termin.
+- **Detail-Präfix** – siehe „Detailadressen“.
+- **Weitere ausstello-Seiten** – nur für Seitenbaukästen, siehe unten.
+- **Editor-Vorschau im ausstello-Design** – Vorschau im Block-Editor mit Stylesheet und Farben
+  des Backends (Vorgabe an). Ausschalten, falls eine Änderung im Backend die Vorschau stört.
+
+Backend-Adresse, Zeitlimit und Cache-Lebensdauer lassen sich in `wp-config.php` festlegen
+(`AUSSTELLO_BACKEND_URL`, `AUSSTELLO_TIMEOUT`, `AUSSTELLO_CACHE_MAX_LIFETIME`); die Felder sind dann
+gesperrt.
+
+### Abstimmung mit dem Backend
+
+Im ausstello-Backend unter **Veröffentlichung → Integration** müssen **Domain**, **Listen-URL**
+und **Detail-Präfix** genau zur WordPress-Seite passen – daraus baut das Backend alle Links,
+Canonicals und die Sitemap. Die Einstellungsseite zeigt die passenden Werte an und warnt, wenn die
+Termin-Adressen des Backends nicht zu dieser Website passen.
+
+## Einbindung
+
+Drei Blöcke in der Kategorie „ausstello“:
+
+| Block | Einstellungen |
+|---|---|
+| ausstello Liste | Termine pro Seite (10–50), Filterleiste ausblenden, Vorauswahl |
+| ausstello Teaser Liste | Anzahl (1–24), Vorauswahl |
+| ausstello Detail-Seite | keine – zeigt den Termin aus der Adresse |
+
+**Vorauswahl** je Art (Orte, Tags, Haupt- und Nebenkategorien): „nur diese“, „alle müssen
+zutreffen“ und „ausschließen“. Ausgeschlossene Werte fehlen auch in der Filterleiste.
+
+Für den klassischen Editor und Seitenbaukästen gibt es dieselben Elemente als Shortcodes. Fertige
+Shortcodes erzeugt **ausstello → Shortcodes** (für alle, die Seiten bearbeiten dürfen) mit einem
+gemeinsamen Verlauf; benannte Einträge bleiben, bis jemand sie löscht.
+
+```
+[ausstello_liste per_page="20" filterbar="0" tags="3,7" tags_conjunction="and" exclude_primary_category="1"]
+[ausstello_teaser per_page="3" locations="2"]
+[ausstello_detail]
+```
+
+### Detailadressen
+
+Termine stehen unter `/<detailseite>/<termin>`, also unter der Seite mit dem Block „ausstello
+Detail-Seite“ (z. B. `/veranstaltungen/detail/<termin>`). Mit einem **Detail-Präfix** gehen sie
+auch kürzer: Präfix `/veranstaltungen/` mit der Detail-Seite „Termin“ → `/veranstaltungen/<termin>`,
+die Liste kann dabei auf `/veranstaltungen` liegen. Im Backend dann Listen-URL `/veranstaltungen`
+und Detail-Präfix `/veranstaltungen/`.
+
+- Echte Seiten gewinnen: `/veranstaltungen/anfahrt` bleibt die Unterseite „Anfahrt“.
+- Unbekannte Termine sind ein echter 404 (Theme-Vorlage `404.php`). Die Detail-Seite ohne Termin
+  ebenso; sie steht deshalb in keiner Sitemap.
+- Ist das Backend nicht erreichbar, antwortet eine Detailadresse mit 503 und `Retry-After`;
+  Listen zeigen „Termine derzeit nicht verfügbar.“
+
+## SEO
+
+- **Ohne SEO-Plugin** setzt das Plugin Titel, Description, Open Graph, Twitter, Robots, Canonical,
+  `rel=prev/next` und JSON-LD selbst.
+- **Yoast SEO** und **Rank Math**: Das Plugin übergibt die Werte an das SEO-Plugin, das sie ausgibt
+  (auch in dessen Schema-Graph); was es nicht ausgibt (z. B. `og:image:alt`, `rel=prev/next`,
+  das `Event`-JSON-LD), ergänzt das Plugin. Jeder Tag steht genau einmal im Kopf.
+- Der Seitentitel folgt der Titelvorlage des SEO-Plugins; der Seitenname wird durch den
+  Termintitel ersetzt.
+- Gefilterte Listen sind `noindex,follow`. Ohne SEO-Plugin zeigt ihr Canonical auf die
+  ungefilterte Liste; Yoast und Rank Math geben auf `noindex`-Seiten bewusst keinen Canonical aus,
+  das Plugin auch nicht. Ab Seite 2 ist der Canonical die Seite selbst (`?page=N`).
+- Robots aus dem Backend verschärfen nur (`noindex`, `nofollow`), nie umgekehrt.
+- Andere SEO-Plugins: Es greift die Ausgabe ohne SEO-Plugin; doppelte Tags sind dann möglich.
+
+## Sitemap
+
+Alle Termin-Adressen kommen in die Sitemap: ohne SEO-Plugin als `wp-sitemap-ausstello-1.xml` …
+im Index `/wp-sitemap.xml`, mit Yoast oder Rank Math als `ausstello-sitemap.xml` … im jeweiligen
+Index, aufgeteilt nach deren Einträgen je Datei. Detailseiten ohne Termin fehlen in allen.
+
+## Auswirkungen auf die Seite
+
+- **Schrägstrich:** Seiten mit ausstello-Elementen und alle Detailadressen leben ohne Schrägstrich
+  am Ende (`/veranstaltungen`); mit Schrägstrich leitet das Plugin per 301 um, Query-String bleibt.
+  WordPress' eigene Links auf diese Seiten (Menüs, `get_permalink`) kommen ohne Schrägstrich. Alle
+  übrigen Seiten bleiben, wie sie sind.
+- **`page` und `filter`:** Auf ausstello-Seiten sieht WordPress den Parameter `page` nicht (es
+  würde sonst auf `/seite/2/` umleiten oder einen 404 liefern); `redirect_canonical` ist dort aus.
+  Besucherparameter `filter[...]` und `page` gehen unverändert ans Backend, andere nicht.
+  `filter` ist keine WordPress-Abfragevariable; WooCommerce nutzt `filter_<attribut>` und
+  kollidiert nicht. Ein Plugin, das selbst `filter[...]` auswertet, würde auf ausstello-Seiten
+  mitreagieren.
+- **Assets:** Stylesheet und Skripte kommen vom Backend, je Seite nur einmal, auch bei Teaser und
+  Liste zusammen.
+- **Seitencache** (WP Rocket, W3 Total Cache …): Detailseiten dürfen gecacht werden, höchstens so
+  lange wie die Cache-Lebensdauer des Plugins. Listen hängen am Query-String (`filter`, `page`);
+  Caches, die Query-Strings ignorieren, zeigen sonst allen Besuchern dieselbe gefilterte Liste.
+  404 und 503 schickt das Plugin mit `no-cache`. Das `X-Robots-Tag` des Backends erreicht
+  Besucher nie.
+
+## Datenschutz und CSP
+
+Besucher laden Stylesheets, Skripte, Bilder und Schriften direkt vom ausstello-Backend und schicken
+Anmeldungen dorthin. Die Einbindung gehört in die Datenschutzerklärung – und in den Text eines
+Cookie- oder Consent-Banners, wenn der aufzählt, welche externen Inhalte die Seite lädt.
+
+WordPress setzt keine Content-Security-Policy. Setzt die Seite eine (Server, Sicherheits-Plugin),
+braucht sie den Origin des Backends in `script-src`, `style-src`, `img-src`, `font-src` und
+`connect-src` (Anmeldung, Ausgebucht-Status) – und in `script-src-elem`/`style-src-elem`, falls die
+Policy diese setzt, denn sie überstimmen `script-src`/`style-src`. Dazu `img-src data:` und für
+die Farbvariablen und `style=""` im HTML `'unsafe-inline'` in `style-src` – oder einen Nonce:
+
+```php
+// z. B. in einem kleinen Plugin: Nonce des CSP-Plugins an Stylesheet, Module und Inline-Style
+add_filter('ausstello_csp_nonce', fn () => mein_csp_nonce());
+```
 
 ## Seitenbaukästen (Elementor, Divi …)
 
@@ -89,6 +232,30 @@ npm --prefix .instance/e2e test         # alle Specs; einzelne: npm --prefix .in
 - SEO-Plugin umschalten: `ddev seo none|yoast|rankmath` (installiert beim ersten Mal); die Tests
   erwarten dazu `AUSSTELLO_SEO=<variante>`. Alle drei Varianten nacheinander (SEO- und
   WordPress-Tests, danach wieder ohne SEO-Plugin): `npm --prefix .instance/e2e run test:seo`.
+
+### Mindestversionen
+
+Vor jedem Release einmal gegen PHP 8.2 und WordPress 6.5:
+
+```bash
+ddev minimum on                         # sichert die Datenbank, PHP 8.2, WordPress 6.5
+npm --prefix .instance/e2e test
+ddev minimum off                        # zurück auf den vorherigen Stand samt Datenbank
+```
+
+Die aktuellen Versionen von Yoast SEO (ab WordPress 7.0) und Rank Math (ab 6.7) laufen nicht auf 6.5;
+geprüft wird dort deshalb nur die Variante ohne SEO-Plugin.
+
+### Release
+
+Version in `ausstello.php` (Plugin-Header und `AUSSTELLO_VERSION`) und `CHANGELOG.md` anheben,
+committen, Tag `x.y.z` setzen und pushen. Der GitLab-Push-Spiegel bringt das Tag nach
+github.com/werkraum/ausstello-wordpress; dort baut `.github/workflows/release.yml` mit
+`bin/build-zip` das `ausstello.zip` und hängt es an das GitHub-Release. Lokal dasselbe ZIP:
+
+```bash
+git archive -o .build-src.tar HEAD && ddev exec env BUILD_ZIP_ARCHIVE=.build-src.tar bin/build-zip && rm .build-src.tar
+```
 
 ## Lizenz
 
