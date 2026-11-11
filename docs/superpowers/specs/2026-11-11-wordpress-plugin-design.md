@@ -254,16 +254,16 @@ Admin-Seite „ausstello → Shortcodes“ (für Nutzer mit `edit_pages`):
   | `/` | Teaser Liste (3) |
   | `/veranstaltungen` | Liste (10) |
   | `/veranstaltungen/detail` | **zwei** Detail-Seite-Blöcke (ein Termin, ein `h1`) |
-  | `/themen/kinder` | Liste mit Vorauswahl erster Tag aus `/optionen` + Teaser Liste |
-  | `/themen/ohne-kinder` | Liste mit `exclude_tags` = derselbe Tag |
+  | `/themen/kinder` | Liste und Teaser Liste mit Vorauswahl Nebenkategorie „Für Familien“ aus `/optionen` (die Entwicklungsdaten des Backends haben keine Tags) |
+  | `/themen/ohne-kinder` | Liste, die dieselbe Nebenkategorie ausschließt (`exclude_secondary_category`) |
   | `/veranstaltungen/anfahrt` | normale Unterseite (prüft „echte Seite gewinnt“) |
   | `/klassisch` | Shortcodes `[ausstello_liste]` und `[ausstello_teaser]` im klassischen Inhalt |
   | `/baukasten` und `/baukasten-termin` | Liste bzw. Detail-Seite **außerhalb** von `post_content` gerendert (ein Must-use-Plugin der Testinstanz ruft die Shortcodes per `do_shortcode` im Seiten-Template auf, wie es ein Baukasten tut); beide unter „Weitere ausstello-Seiten“ eingetragen. Simuliert jeden Seitenbaukasten, ohne einen zu installieren. |
   | `/impressum` | normale Seite |
 
-  Präfix-Zuordnung `/veranstaltungen/` → `/veranstaltungen/detail`: prüft, dass `/veranstaltungen/<slug>` den Termin zeigt und `/veranstaltungen/anfahrt` die echte Unterseite bleibt.
+  Präfix-Zuordnung `/veranstaltungen/` → `/veranstaltungen/detail`: `/veranstaltungen/<termin>` ist die Hauptform der Detailadressen (Canonical, Links, Sitemap), `/veranstaltungen/detail/<termin>` zeigt denselben Termin. Prüft, dass `/veranstaltungen/<slug>` den Termin zeigt und `/veranstaltungen/anfahrt` die echte Unterseite bleibt.
 - `ddev seo none|yoast|rankmath` schaltet das SEO-Plugin um (installiert per WP-CLI).
-- Backend-Ziel: `ddev console backend:integration:target https://ausstello-wp-plugin.ddev.site /veranstaltungen /veranstaltungen/detail/`.
+- Backend-Ziel: `ddev console backend:integration:target https://ausstello-wp-plugin.ddev.site /veranstaltungen /veranstaltungen/` (Hauptform über das Präfix).
 
 ### Unit-Tests (PHPUnit + Brain Monkey)
 
@@ -271,8 +271,8 @@ Die TYPO3-Fälle portieren (`integrations/typo3/Tests/Unit/`, rund 85, Stand `e2
 
 ### Browser-Tests (Playwright, `.instance/e2e`)
 
-- **SEO** (`seo.spec.ts` portiert): Detail mit `<title>` = h1, Canonical = aufgerufene Adresse ohne Redirect, `og:title`, kein `noindex`, JSON-LD `Event` mit `url`; unbekannter Slug → 404; `/impressum/foo`, `/foo`, `/themen/kinder/foo` → 404; zwei Detail-Blöcke → ein `h1`; `?filter[query]=a` → `noindex`, Canonical `/veranstaltungen` (mit Yoast/Rank Math: kein Canonical); `?page=2` → Canonical mit `page=2`, `rel=prev`, kein Redirect; kein `X-Robots-Tag`; Sitemap mit `…/veranstaltungen/detail/…`; Teaser + Liste → Stylesheet einmal; keine doppelten Title-/Canonical-/Description-/`og:*`-Tags.
-- **Neu für WordPress:** `/veranstaltungen/` → 301 auf `/veranstaltungen`; Präfix-Adresse 200; `/klassisch` mit Kopf und Assets; Ausschluss-Seite zeigt den Tag nicht in der Filterleiste; **Baukasten:** `/baukasten-termin/<slug>` mit Termintitel, Canonical, JSON-LD, unbekannter Slug 404; `/baukasten?filter[query]=a` `noindex`; `/baukasten?page=2` ohne Weiterleitung, Canonical mit `page=2` (das ist die Prüfliste aus Abschnitt 5 als Test).
+- **SEO** (`seo.spec.ts` portiert): Detail mit `<title>` = h1, Canonical = aufgerufene Adresse ohne Redirect, `og:title`, kein `noindex`, JSON-LD `Event` mit `url`; unbekannter Slug → 404; `/impressum/foo`, `/foo`, `/themen/kinder/foo` → 404; zwei Detail-Blöcke → ein `h1`; `?filter[query]=a` → `noindex`, Canonical `/veranstaltungen` (mit Yoast/Rank Math: kein Canonical); `?page=2` → Canonical mit `page=2`, `rel=prev`, kein Redirect; kein `X-Robots-Tag`; Sitemap mit `…/veranstaltungen/<termin>`; Teaser + Liste → Stylesheet einmal; keine doppelten Title-/Canonical-/Description-/`og:*`-Tags.
+- **Neu für WordPress:** `/veranstaltungen/` → 301 auf `/veranstaltungen`; Präfix-Adresse 200; `/klassisch` mit Kopf und Assets; Ausschluss-Seite zeigt die ausgeschlossene Nebenkategorie nicht in der Filterleiste; **Baukasten:** `/baukasten-termin/<slug>` mit Termintitel, Canonical, JSON-LD, unbekannter Slug 404; `/baukasten?filter[query]=a` `noindex`; `/baukasten?page=2` ohne Weiterleitung, Canonical mit `page=2` (das ist die Prüfliste aus Abschnitt 5 als Test).
 - **Ablauf** (`flow.spec.ts` portiert): Tag-Chip filtert, Weiter blättert, Detail, Lightbox, mobiles Filtermodal, keine Konsolenfehler, Filterfelder in ihrer Spalte.
 - **Anmeldung** (neu, nicht von TYPO3 kopiert – die Vorlage prüft noch `<ausstello-anmeldung>`): Button öffnet Modal, Formular lädt, Absenden zeigt Erfolg; überspringen ohne Termin mit Anmeldung.
 - Die SEO-Tests laufen dreimal: ohne SEO-Plugin, mit Yoast, mit Rank Math.
