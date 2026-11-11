@@ -1,0 +1,83 @@
+import {execFileSync} from 'node:child_process';
+import path from 'node:path';
+import {expect, test, type Frame, type Page} from '@playwright/test';
+
+// Vorschau im Block-Editor (Plan Task 12, Step 6a). Sichert die Regeln in
+// EditorAssets::EDITOR_CSS gegen Aenderungen am Backend-Markup ab, bis das Backend
+// Filter-Modal und Filterfelder ohne JavaScript bedienbar macht (Issue an das Team).
+
+const PLUGIN_DIR = path.resolve(__dirname, '../../..');
+
+const wp = (...args: string[]) => execFileSync('ddev', ['wp', ...args], {cwd: PLUGIN_DIR, stdio: 'pipe'});
+
+test.describe.configure({mode: 'serial'});
+
+const openEditor = async (page: Page, pagePath: string): Promise<Frame> => {
+    await page.goto('/wp-login.php');
+    await page.locator('#user_login').fill('werkraum');
+    await page.locator('#user_pass').fill('Werkraum123!');
+    await page.locator('#wp-submit').click();
+    await page.waitForURL(/wp-admin/);
+
+    await page.goto(pagePath);
+    const edit = await page.locator('#wp-admin-bar-edit a').getAttribute('href');
+    expect(edit, 'Link "Seite bearbeiten" in der Werkzeugleiste').toMatch(/post\.php\?post=\d+&action=edit/);
+    await page.goto(edit as string);
+
+    // Willkommens-Hinweis des Editors aus, er wuerde die Arbeitsflaeche ueberdecken
+    await page.waitForFunction(() => (window as any).wp?.data?.dispatch('core/preferences'));
+    await page.evaluate(() => (window as any).wp.data.dispatch('core/preferences').set('core/edit-post', 'welcomeGuide', false));
+
+    await page.locator('iframe[name="editor-canvas"]').waitFor();
+    const frame = page.frame({name: 'editor-canvas'}) as Frame;
+    await frame.locator('.wp-block-ausstello-liste a.ausstello-list-teaser').first().waitFor();
+    await frame.locator('.wp-block-ausstello-teaser .ausstello').first().waitFor();
+
+    return frame;
+};
+
+const backendStylesheets = (frame: Frame) => frame.evaluate(() => [...document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')]
+    .filter((link) => link.href.includes('/output/'))
+    .map((link) => ({href: link.href, loaded: link.sheet !== null})));
+
+test('Editor: Vorschau im ausstello-Design ohne Ueberdeckung und ohne durchscheinende Filtereintraege', async ({page}) => {
+    const frame = await openEditor(page, '/themen/kinder');
+
+    const sheets = await backendStylesheets(frame);
+    expect(sheets, 'Backend-Stylesheet im Editor').toHaveLength(1);
+    expect(sheets[0].loaded).toBe(true);
+
+    // Nichts aus der Ausgabe liegt fest ueber der Arbeitsflaeche (Filter-Modal fuer Mobilgeraete)
+    const fixed = await frame.evaluate(() => [...document.querySelectorAll('.ausstello, .ausstello *')]
+        .filter((el) => {
+            const style = getComputedStyle(el);
+            const rect = el.getBoundingClientRect();
+            return style.position === 'fixed' && style.display !== 'none' && style.visibility !== 'hidden' && rect.width * rect.height > 0;
+        })
+        .map((el) => el.className));
+    expect(fixed).toEqual([]);
+
+    // Filterfelder: Kasten wie geschlossen, keine Eintraege sichtbar (ohne TomSelect)
+    const options = await frame.evaluate(() => [...document.querySelectorAll('.ausstello form select[multiple] option')]
+        .map((option) => getComputedStyle(option).display));
+    expect(options.length, 'Filterfelder mit Eintraegen in der Vorschau').toBeGreaterThan(0);
+    expect(options.filter((display) => display !== 'none')).toEqual([]);
+
+    // Klick auf einen Termin waehlt nur den Block, der Editor bleibt
+    const url = page.url();
+    await frame.locator('.wp-block-ausstello-liste a.ausstello-list-teaser').first().click({force: true});
+    await expect(frame.locator('.wp-block-ausstello-liste.is-selected')).toHaveCount(1);
+    expect(page.url()).toBe(url);
+});
+
+test('Editor: ohne ausstello-Design bleibt die schlichte Vorschau', async ({page}) => {
+    wp('option', 'update', 'ausstello_editor_styles', '0');
+    try {
+        const frame = await openEditor(page, '/themen/kinder');
+        expect(await backendStylesheets(frame)).toEqual([]);
+        await expect(frame.locator('.wp-block-ausstello-liste a.ausstello-list-teaser').first()).toBeVisible();
+        await expect(frame.locator('.wp-block-ausstello-teaser .ausstello').first()).toBeVisible();
+    } finally {
+        wp('option', 'delete', 'ausstello_editor_styles');
+    }
+});

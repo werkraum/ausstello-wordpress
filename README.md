@@ -36,6 +36,25 @@ ddev exec vendor/bin/phpunit            # Unit-Tests (ohne WordPress, Brain Monk
 ddev exec vendor/bin/phpstan analyse    # PHPStan Level 6
 ```
 
+Browser-Tests (Playwright, auf dem Host gegen die Testinstanz):
+
+```bash
+ddev seed                               # Testseiten anlegen (wiederholbar)
+# im Backend-Ordner, damit Canonical, Detail-Links und Sitemap auf die Testinstanz zeigen:
+ddev console backend:integration:target https://ausstello-wp-plugin.ddev.site /veranstaltungen /veranstaltungen/
+npm --prefix .instance/e2e ci
+npm --prefix .instance/e2e test         # alle Specs; einzelne: npm --prefix .instance/e2e test -- tests/seo.spec.ts
+```
+
+- Seiten: `/` (Teaser), `/veranstaltungen` (Liste), `/veranstaltungen/detail` (Detail-Seite, Präfix
+  `/veranstaltungen/` zeigt darauf), `/veranstaltungen/anfahrt` (echte Unterseite), `/themen/kinder`
+  und `/themen/ohne-kinder` (Vorauswahl und Ausschluss), `/klassisch` (Shortcodes), `/impressum`.
+- Termine haben die Adresse `/veranstaltungen/<termin>`; `/veranstaltungen/detail/<termin>` geht ebenso.
+- Der Anmelde-Test legt bei jedem Lauf eine echte Anmeldung im Backend an (Mail in Mailpit).
+- Chromium muss dem mkcert-CA vertrauen (`mkcert -install` mit `~/.pki/nssdb`). Geht das auf dem
+  Rechner nicht (Server ohne Desktop): `AUSSTELLO_E2E_INSECURE=1 npm --prefix .instance/e2e test`.
+- `AUSSTELLO_SEO=yoast|rankmath` setzt die Erwartungen für das aktive SEO-Plugin (`ddev seo` folgt).
+
 ## Lizenz
 
 GPL-2.0-or-later, siehe `LICENSE.txt`.

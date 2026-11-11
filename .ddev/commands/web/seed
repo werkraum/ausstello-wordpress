@@ -1,6 +1,17 @@
 #!/bin/bash
-## Description: Testseiten anlegen (Liste, Teaser, Detail, Praefix, Baukasten) - folgt mit Task 12
+## Description: Testseiten anlegen (Liste, Teaser, Detail, Praefix, Klassisch) - wiederholbar
 ## Usage: seed
+## Example: ddev seed
 set -euo pipefail
-echo "seed: noch nicht umgesetzt (Plan, Task 12)." >&2
-exit 1
+cd /var/www/html
+
+wp eval-file .instance/seed.php
+# Neuer Prozess: init liest die neue Registry, die Regeln werden neu erzeugt.
+wp rewrite flush
+
+cat <<EOF
+
+seed: fertig - ${DDEV_PRIMARY_URL}/veranstaltungen
+Backend-Ziel setzen (im Backend-Ordner), damit Canonical, Detail-Links und Sitemap hierher zeigen:
+  ddev console backend:integration:target ${DDEV_PRIMARY_URL} /veranstaltungen /veranstaltungen/
+EOF

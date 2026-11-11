@@ -1,0 +1,10 @@
+{
+    "name": "ausstello-wordpress-e2e",
+    "private": true,
+    "scripts": {
+        "test": "NODE_EXTRA_CA_CERTS=\"${NODE_EXTRA_CA_CERTS:-$(mkcert -CAROOT)/rootCA.pem}\" playwright test"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.64.0"
+    }
+}
