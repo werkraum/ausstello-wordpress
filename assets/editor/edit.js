@@ -1,12 +1,13 @@
 // JSX klassisch ueber createElement: react-jsx-runtime gibt es erst ab WordPress 6.6
 import { createElement, Fragment } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import { BlockIcon, InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { PanelBody, Placeholder, RangeControl, ToggleControl, Notice, Spinner } from '@wordpress/components';
 import ServerSideRender from '@wordpress/server-side-render';
 
 import PresetControl from './components/PresetControl';
 import useOptions from './components/useOptions';
+import { ausstelloIcon } from './icon';
 
 /** Vorauswahl-Arten: Schluessel aus /optionen, Namensteil der Attribute, Beschriftung */
 export const PRESET_TYPES = [
@@ -116,7 +117,7 @@ export function DetailEdit() {
 	return (
 		<div { ...useBlockProps() }>
 			<Placeholder
-				icon="text-page"
+				icon={ <BlockIcon icon={ ausstelloIcon } /> }
 				label={ __( 'ausstello Detail-Seite', 'ausstello' ) }
 				instructions={ __( 'Hier erscheint der Termin, der über die Adresse dieser Seite aufgerufen wird (…/<termin>). Ohne Termin in der Adresse ist die Seite ein 404.', 'ausstello' ) }
 			/>

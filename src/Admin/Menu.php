@@ -25,12 +25,23 @@ final readonly class Menu
 
     public function addPages(): void
     {
-        add_menu_page('ausstello', 'ausstello', 'edit_pages', self::SHORTCODES, [$this->shortcodes, 'render'], 'dashicons-calendar-alt', 58);
+        add_menu_page('ausstello', 'ausstello', 'edit_pages', self::SHORTCODES, [$this->shortcodes, 'render'], self::icon(), 58);
         $shortcodes = add_submenu_page(self::SHORTCODES, __('ausstello Shortcodes', 'ausstello'), __('Shortcodes', 'ausstello'), 'edit_pages', self::SHORTCODES, [$this->shortcodes, 'render']);
         add_submenu_page(self::SHORTCODES, __('ausstello Einstellungen', 'ausstello'), __('Einstellungen', 'ausstello'), 'manage_options', self::SETTINGS, [$this->settings, 'render']);
         if (is_string($shortcodes)) {
             add_action('admin_print_scripts-' . $shortcodes, [$this->shortcodes, 'enqueue']);
         }
+    }
+
+    /**
+     * Das ausstello-Zeichen (assets/icon.svg, das "a" aus dem Backend) als Data-URI;
+     * WordPress faerbt es passend zum Admin-Farbschema ein.
+     */
+    public static function icon(): string
+    {
+        $svg = @file_get_contents(AUSSTELLO_DIR . 'assets/icon.svg'); // phpcs:ignore WordPress.WP.AlternativeFunctions -- lokale Datei
+
+        return is_string($svg) && $svg !== '' ? 'data:image/svg+xml;base64,' . base64_encode($svg) : 'dashicons-calendar-alt';
     }
 
     /**
