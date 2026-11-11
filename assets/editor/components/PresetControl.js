@@ -15,8 +15,8 @@ function IdList( { label, options, selected, onChange } ) {
 		onChange( checked ? [ ...selected, id ] : selected.filter( ( value ) => value !== id ) );
 
 	return (
-		<fieldset className="ausstello-preset-list">
-			<legend>{ label }</legend>
+		<fieldset className="ausstello-preset-list" style={ { margin: '0 0 1.5em', padding: 0, border: 0 } }>
+			<legend style={ { fontWeight: 600, marginBottom: '0.5em', textTransform: 'uppercase', fontSize: '11px' } }>{ label }</legend>
 			<div style={ { maxHeight: '14em', overflowY: 'auto' } }>
 				{ options.map( ( option ) => (
 					<div key={ option.id } style={ { paddingLeft: `${ option.depth * 1.25 }em` } }>
@@ -74,6 +74,7 @@ export default function PresetControl( { label, name, options, attributes, setAt
 							__nextHasNoMarginBottom
 						/>
 					) }
+					<hr style={ { margin: '0 0 1.25em' } } />
 					<IdList
 						label={ __( 'Ausschließen', 'ausstello' ) }
 						options={ options }
