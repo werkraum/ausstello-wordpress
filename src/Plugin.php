@@ -19,6 +19,7 @@ use Werkraum\Ausstello\Head\RankMathHead;
 use Werkraum\Ausstello\Head\YoastHead;
 use Werkraum\Ausstello\Output\Assets;
 use Werkraum\Ausstello\Output\Blocks;
+use Werkraum\Ausstello\Output\CspNonce;
 use Werkraum\Ausstello\Output\EditorAssets;
 use Werkraum\Ausstello\Output\Renderer;
 use Werkraum\Ausstello\Output\Shortcodes;
@@ -106,6 +107,7 @@ final class Plugin
             static fn (): bool => self::isRest(),
         );
         (new Shortcodes($renderer))->register();
+        (new CspNonce())->register();
         (new Blocks($renderer))->register();
         (new EditorAssets($client, $assets, $settings))->register();
         $options = new OptionsController($client);
