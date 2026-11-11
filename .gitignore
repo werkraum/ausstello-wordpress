@@ -1,0 +1,13 @@
+/vendor/
+node_modules/
+/build/
+/.phpunit.cache/
+/.instance/public/
+/.instance/.setup
+/.instance/e2e/node_modules/
+/.instance/e2e/test-results/
+/.instance/e2e/playwright-report/
+/.ddev/config.local.yaml
+/.ddev/.env
+.idea
+.DS_Store

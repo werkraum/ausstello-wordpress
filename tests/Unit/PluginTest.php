@@ -1,0 +1,45 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Werkraum\Ausstello\Tests\Unit;
+
+use Werkraum\Ausstello\Plugin;
+
+final class PluginTest extends TestCase
+{
+    protected function tearDown(): void
+    {
+        Plugin::reset();
+        parent::tearDown();
+    }
+
+    public function test_pluginFile_definesConstantsAndHooksBoot(): void
+    {
+        require_once dirname(__DIR__, 2) . '/ausstello.php';
+
+        self::assertSame('0.0.0', AUSSTELLO_VERSION);
+        self::assertSame(realpath(dirname(__DIR__, 2) . '/ausstello.php'), realpath(AUSSTELLO_FILE));
+        self::assertSame(realpath(dirname(__DIR__, 2)) . '/', AUSSTELLO_DIR);
+        self::assertNotFalse(has_action('plugins_loaded', [Plugin::class, 'boot']));
+    }
+
+    public function test_pluginHeader_matchesVersionConstant(): void
+    {
+        $source = (string) file_get_contents(dirname(__DIR__, 2) . '/ausstello.php');
+
+        self::assertMatchesRegularExpression('/^ \* Version:\s+0\.0\.0$/m', $source);
+        self::assertMatchesRegularExpression("/define\('AUSSTELLO_VERSION', '0\.0\.0'\);/", $source);
+        self::assertMatchesRegularExpression('/^ \* Update URI:\s+https:\/\/github\.com\/werkraum\/ausstello-wordpress$/m', $source);
+    }
+
+    public function test_boot_isIdempotent(): void
+    {
+        Plugin::boot();
+        $first = Plugin::instance();
+        Plugin::boot();
+
+        self::assertInstanceOf(Plugin::class, $first);
+        self::assertSame($first, Plugin::instance());
+    }
+}

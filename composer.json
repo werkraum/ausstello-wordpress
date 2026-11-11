@@ -1,0 +1,44 @@
+{
+    "name": "werkraum/ausstello-wordpress",
+    "description": "ausstello-Termine auf WordPress-Seiten: Liste, Teaser und Detail aus dem ausstello-Backend.",
+    "type": "wordpress-plugin",
+    "homepage": "https://ausstello.de/",
+    "license": "GPL-2.0-or-later",
+    "authors": [
+        {
+            "name": "werkraum Digitalmanufaktur GmbH",
+            "email": "info@werkraum.net",
+            "homepage": "https://werkraum.net",
+            "role": "Company"
+        }
+    ],
+    "require": {
+        "php": ">=8.2"
+    },
+    "require-dev": {
+        "brain/monkey": "^2",
+        "phpstan/phpstan": "^2",
+        "phpunit/phpunit": "^11",
+        "szepeviktor/phpstan-wordpress": "^2"
+    },
+    "autoload": {
+        "psr-4": {
+            "Werkraum\\Ausstello\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Werkraum\\Ausstello\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "platform": {
+            "php": "8.2.0"
+        },
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit",
+        "stan": "phpstan analyse --memory-limit=1G"
+    }
+}

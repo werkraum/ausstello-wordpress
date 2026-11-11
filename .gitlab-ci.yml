@@ -1,0 +1,48 @@
+# Unit-Tests auf der kleinsten und der neuesten unterstuetzten PHP-Version, dazu PHPStan.
+# Browser-Tests laufen lokal in DDEV vor jedem Release (README, Abschnitt Entwicklung).
+
+stages:
+    - test
+
+variables:
+    COMPOSER_CACHE_DIR: "$CI_PROJECT_DIR/.composer-cache"
+    COMPOSER_ALLOW_SUPERUSER: 1
+    COMPOSER_NO_INTERACTION: 1
+
+.php:
+    stage: test
+    interruptible: true
+    rules:
+        - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+        - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+        - if: '$CI_COMMIT_TAG'
+    before_script:
+        - apt-get update -qq && apt-get install -y -qq git unzip > /dev/null
+        - curl -sSfL https://getcomposer.org/download/latest-2/composer.phar -o /usr/local/bin/composer
+        - chmod +x /usr/local/bin/composer
+        - composer install --no-progress
+    cache:
+        key:
+            prefix: composer
+            files:
+                - composer.lock
+        paths:
+            - .composer-cache/
+
+phpunit:8.2:
+    extends: .php
+    image: php:8.2-cli
+    script:
+        - vendor/bin/phpunit
+
+phpunit:8.4:
+    extends: .php
+    image: php:8.4-cli
+    script:
+        - vendor/bin/phpunit
+
+phpstan:
+    extends: .php
+    image: php:8.4-cli
+    script:
+        - vendor/bin/phpstan analyse --memory-limit=1G --no-progress
