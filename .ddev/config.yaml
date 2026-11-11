@@ -12,7 +12,7 @@ database:
 disable_settings_management: true
 timezone: Europe/Berlin
 composer_version: "2"
-nodejs_version: "20"
+nodejs_version: "22"
 web_environment:
     # `ddev wp` findet WordPress von jedem Verzeichnis aus
     - WP_CLI_CONFIG_PATH=/var/www/html/.instance/wp-cli.yml

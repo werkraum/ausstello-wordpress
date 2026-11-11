@@ -244,7 +244,7 @@ Admin-Seite „ausstello → Shortcodes“ (für Nutzer mit `edit_pages`):
 
 ### Testinstanz (`integrations/wordpress/.ddev`, `.instance`)
 
-- DDEV-Projekt `ausstello-wp-plugin`, Typ `wordpress`, Docroot `.instance/public`, PHP 8.3, MariaDB 10.11, Node 20.
+- DDEV-Projekt `ausstello-wp-plugin`, Typ `wordpress`, Docroot `.instance/public`, PHP 8.3, MariaDB 10.11, Node 22 (Node 20 ist seit April 2026 ohne Support; `@wordpress/scripts` ab 36.1 verlangt 22, Kaith 11.11.).
 - `docker-compose.ausstello.yaml` wie Next.js: `external_links` und Backend-Adresse über `AUSSTELLO_BACKEND_HOST` (Vorgabe `ausstello.de.ddev.site`), damit `bin/worktree` sie umbiegen kann.
 - `post-start` → `.ddev/commands/web/setup` (idempotent, `-f` erzwingt): WP-CLI installiert WordPress (Login `werkraum` / `Werkraum123!` wie TYPO3), verlinkt und aktiviert das Plugin, Permalinks „Beitragsname“ (`/%postname%/` – bewusst mit Schrägstrich, damit Entscheidung 6 getestet wird), Backend-Adresse, Zeitlimit 3, Cache 60, baut Editor-JS.
 - `ddev seed` legt die Seiten an (nach TYPO3 `SeedCommand`, ohne „Alles in einem“):
