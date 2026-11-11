@@ -9,3 +9,7 @@
 /.gitignore export-ignore
 /phpunit.xml.dist export-ignore
 /phpstan.neon.dist export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/babel.config.json export-ignore
+/assets/editor export-ignore

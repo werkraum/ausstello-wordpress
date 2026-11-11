@@ -1,0 +1,97 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "ausstello/teaser",
+    "title": "ausstello Teaser Liste",
+    "category": "ausstello",
+    "icon": "grid-view",
+    "description": "Die nächsten Termine als kurze Teaser, z. B. auf der Startseite.",
+    "keywords": [
+        "termine",
+        "veranstaltungen",
+        "teaser"
+    ],
+    "textdomain": "ausstello",
+    "attributes": {
+        "perPage": {
+            "type": "integer",
+            "default": 3
+        },
+        "presetLocations": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetLocationsAnd": {
+            "type": "boolean",
+            "default": false
+        },
+        "excludeLocations": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetTags": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetTagsAnd": {
+            "type": "boolean",
+            "default": false
+        },
+        "excludeTags": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetPrimaryCategory": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetPrimaryCategoryAnd": {
+            "type": "boolean",
+            "default": false
+        },
+        "excludePrimaryCategory": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetSecondaryCategory": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetSecondaryCategoryAnd": {
+            "type": "boolean",
+            "default": false
+        },
+        "excludeSecondaryCategory": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        }
+    },
+    "supports": {
+        "html": false
+    },
+    "editorScript": "ausstello-editor"
+}

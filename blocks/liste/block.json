@@ -1,0 +1,102 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "ausstello/liste",
+    "title": "ausstello Liste",
+    "category": "ausstello",
+    "icon": "calendar-alt",
+    "description": "Termine aus ausstello als Liste mit Filterleiste und Blättern.",
+    "keywords": [
+        "termine",
+        "veranstaltungen",
+        "kalender",
+        "liste"
+    ],
+    "textdomain": "ausstello",
+    "attributes": {
+        "perPage": {
+            "type": "integer",
+            "default": 10
+        },
+        "hideFilterbar": {
+            "type": "boolean",
+            "default": false
+        },
+        "presetLocations": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetLocationsAnd": {
+            "type": "boolean",
+            "default": false
+        },
+        "excludeLocations": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetTags": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetTagsAnd": {
+            "type": "boolean",
+            "default": false
+        },
+        "excludeTags": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetPrimaryCategory": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetPrimaryCategoryAnd": {
+            "type": "boolean",
+            "default": false
+        },
+        "excludePrimaryCategory": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetSecondaryCategory": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        },
+        "presetSecondaryCategoryAnd": {
+            "type": "boolean",
+            "default": false
+        },
+        "excludeSecondaryCategory": {
+            "type": "array",
+            "items": {
+                "type": "integer"
+            },
+            "default": []
+        }
+    },
+    "supports": {
+        "html": false
+    },
+    "editorScript": "ausstello-editor"
+}

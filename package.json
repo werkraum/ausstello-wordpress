@@ -1,0 +1,16 @@
+{
+    "name": "ausstello-wordpress",
+    "private": true,
+    "description": "Editor-JS der ausstello-Bloecke",
+    "license": "GPL-2.0-or-later",
+    "scripts": {
+        "build": "wp-scripts build assets/editor/index.js --output-path=build",
+        "start": "wp-scripts start assets/editor/index.js --output-path=build"
+    },
+    "devDependencies": {
+        "@wordpress/scripts": "^37.1.0"
+    },
+    "engines": {
+        "node": ">=22"
+    }
+}

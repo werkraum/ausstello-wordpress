@@ -1,0 +1,20 @@
+{
+    "$schema": "https://schemas.wp.org/trunk/block.json",
+    "apiVersion": 3,
+    "name": "ausstello/detail",
+    "title": "ausstello Detail-Seite",
+    "category": "ausstello",
+    "icon": "text-page",
+    "description": "Zeigt den Termin, der über die Adresse aufgerufen wird (…/<termin>). Seite ohne Termin ist ein 404.",
+    "keywords": [
+        "termin",
+        "veranstaltung",
+        "detail"
+    ],
+    "textdomain": "ausstello",
+    "attributes": {},
+    "supports": {
+        "html": false
+    },
+    "editorScript": "ausstello-editor"
+}

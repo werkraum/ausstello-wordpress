@@ -12,6 +12,7 @@ use Werkraum\Ausstello\Config\Settings;
 use Werkraum\Ausstello\Head\CoreHead;
 use Werkraum\Ausstello\Head\HeadState;
 use Werkraum\Ausstello\Output\Assets;
+use Werkraum\Ausstello\Output\Blocks;
 use Werkraum\Ausstello\Output\Renderer;
 use Werkraum\Ausstello\Output\Shortcodes;
 use Werkraum\Ausstello\Pages\PageScanner;
@@ -21,6 +22,7 @@ use Werkraum\Ausstello\Request\PageState;
 use Werkraum\Ausstello\Request\Prefetch;
 use Werkraum\Ausstello\Request\PrefetchHooks;
 use Werkraum\Ausstello\Request\RequestContext;
+use Werkraum\Ausstello\Rest\OptionsController;
 use Werkraum\Ausstello\Routing\PageParam;
 use Werkraum\Ausstello\Routing\RealPageWins;
 use Werkraum\Ausstello\Routing\DetailRoutes;
@@ -82,12 +84,22 @@ final class Plugin
             $builder,
             $state,
             $log,
-            static fn (): RequestContext => RequestContext::fromGlobals((string) get_query_var(DetailRoutes::QUERY_VAR)),
+            // Vorschau im Editor (REST): neutrale Anfrage statt der REST-Adresse
+            static fn (): RequestContext => self::isRest()
+                ? new RequestContext('/')
+                : RequestContext::fromGlobals((string) get_query_var(DetailRoutes::QUERY_VAR)),
             static function (HeadState $head) use ($assets): void {
                 $assets->enqueue($head);
             },
-            static fn (): bool => defined('REST_REQUEST') && REST_REQUEST,
+            static fn (): bool => self::isRest(),
         );
         (new Shortcodes($renderer))->register();
+        (new Blocks($renderer))->register();
+        (new OptionsController($client))->register();
+    }
+
+    private static function isRest(): bool
+    {
+        return defined('REST_REQUEST') && REST_REQUEST;
     }
 }
