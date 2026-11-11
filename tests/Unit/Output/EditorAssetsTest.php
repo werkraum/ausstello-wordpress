@@ -7,6 +7,7 @@ namespace Werkraum\Ausstello\Tests\Unit\Output;
 use Brain\Monkey\Functions;
 use Werkraum\Ausstello\Client\FetchFailed;
 use Werkraum\Ausstello\Client\FetchResult;
+use Werkraum\Ausstello\Config\Settings;
 use Werkraum\Ausstello\Output\Assets;
 use Werkraum\Ausstello\Output\EditorAssets;
 use Werkraum\Ausstello\Tests\Unit\Support\Fixture;
@@ -55,11 +56,11 @@ final class EditorAssetsTest extends TestCase
     /**
      * @param list<FetchResult|FetchFailed> $answers
      */
-    private function editorAssets(array $answers, bool $admin): EditorAssets
+    private function editorAssets(array $answers, bool $admin, bool $editorStyles = true): EditorAssets
     {
         Functions\when('is_admin')->justReturn($admin);
 
-        return new EditorAssets((new Fixture($answers))->client(), new Assets());
+        return new EditorAssets((new Fixture($answers))->client(), new Assets(), new Settings(['editor_styles' => $editorStyles]));
     }
 
     public function test_editorGetsTheStylesheetAndVariablesButNoScripts(): void
@@ -107,6 +108,16 @@ final class EditorAssetsTest extends TestCase
         $this->inline = [];
         $editorAssets->enqueue();
         self::assertSame(['.ausstello{--x:1}', EditorAssets::EDITOR_CSS], $this->inline, 'frische Registry (Editor-iframe): wieder');
+    }
+
+    public function test_switchedOffGivesThePlainPreviewWithoutBackendCall(): void
+    {
+        $editorAssets = $this->editorAssets([], true, false);
+
+        $editorAssets->enqueue();
+
+        self::assertSame([], $this->styles);
+        self::assertSame([], $this->inline);
     }
 
     public function test_frontendIsLeftToThePageEnvelope(): void

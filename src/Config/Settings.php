@@ -32,6 +32,7 @@ final class Settings
         'list_page' => 'ausstello_list_page',
         'prefix_mapping' => 'ausstello_prefix_mapping',
         'extra_pages' => 'ausstello_extra_pages',
+        'editor_styles' => 'ausstello_editor_styles',
     ];
 
     private const DEFAULT_TIMEOUT = 3.0;
@@ -210,6 +211,21 @@ final class Settings
         }
 
         return array_values($pages);
+    }
+
+    /**
+     * Vorschau im Block-Editor mit Stylesheet und Farben des Backends (Vorgabe an).
+     * Aus: schlichte Vorschau ohne Backend-CSS - der Ausweg, falls eine Aenderung im
+     * Backend-CSS die Vorschau im Editor stoert.
+     */
+    public function editorStyles(): bool
+    {
+        $value = $this->values['editor_styles'] ?? null;
+        if ($value === null || $value === '') {
+            return true;
+        }
+
+        return !in_array(is_string($value) ? strtolower(trim($value)) : $value, [false, 0, '0', 'false', 'no', 'off'], true);
     }
 
     /**

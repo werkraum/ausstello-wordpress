@@ -261,4 +261,24 @@ final class SettingsTest extends TestCase
 
         self::assertNull(Settings::fromWordPress()->listPagePath());
     }
+
+    /**
+     * @return iterable<string, array{mixed, bool}>
+     */
+    public static function editorStyles(): iterable
+    {
+        yield 'Vorgabe' => [null, true];
+        yield 'leer' => ['', true];
+        yield 'an' => ['1', true];
+        yield 'true' => [true, true];
+        yield 'aus' => ['0', false];
+        yield 'false' => [false, false];
+        yield 'Text aus' => ['off', false];
+    }
+
+    #[DataProvider('editorStyles')]
+    public function test_editorStyles(mixed $value, bool $expected): void
+    {
+        self::assertSame($expected, (new Settings(['editor_styles' => $value]))->editorStyles());
+    }
 }

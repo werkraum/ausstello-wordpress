@@ -96,7 +96,7 @@ final class Plugin
         );
         (new Shortcodes($renderer))->register();
         (new Blocks($renderer))->register();
-        (new EditorAssets($client, $assets))->register();
+        (new EditorAssets($client, $assets, $settings))->register();
         (new OptionsController($client))->register();
     }
 
