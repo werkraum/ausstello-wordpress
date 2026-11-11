@@ -11,3 +11,5 @@ node_modules/
 /.ddev/.env
 .idea
 .DS_Store
+/dist/
+/.build-src.tar

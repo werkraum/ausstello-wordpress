@@ -1,0 +1,48 @@
+name: Release
+
+# Laeuft im oeffentlichen Spiegel github.com/werkraum/ausstello-wordpress, sobald dort
+# ein Tag x.y.z ankommt (Push-Spiegel aus GitLab). Haengt ausstello.zip an das
+# GitHub-Release; daraus holt Plugin Update Checker die Updates im WordPress-Admin.
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Release-ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Das Tag muss zur Version im Plugin passen, sonst meldet WordPress das Update
+      # nach der Installation gleich wieder (Plugin-Header und AUSSTELLO_VERSION).
+      - name: Version pruefen
+        run: |
+          version="${GITHUB_REF_NAME}"
+          grep -qE "^ \* Version: +${version//./\\.}\$" ausstello.php || { echo "::error::Plugin-Header nennt nicht Version $version"; exit 1; }
+          grep -qF "define('AUSSTELLO_VERSION', '$version');" ausstello.php || { echo "::error::AUSSTELLO_VERSION ist nicht $version"; exit 1; }
+
+      - name: PHP (Mindestversion des Plugins)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          tools: composer:v2
+
+      - name: Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: ZIP bauen
+        run: bin/build-zip dist
+
+      - name: GitHub-Release mit ausstello.zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/ausstello.zip --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

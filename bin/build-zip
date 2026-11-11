@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Baut das Release-ZIP dist/ausstello.zip - dieselben Schritte im Release-Workflow
+# (.github/workflows/release.yml) und lokal (in DDEV: ddev exec bin/build-zip).
+#
+#   - Dateien aus `git archive HEAD`: nur Eingechecktes, ohne die export-ignore-Pfade
+#     aus .gitattributes (Testinstanz, Tests, Doku, Editor-Quellen ...)
+#   - vendor/ ohne Dev-Pakete (Autoloader, Plugin Update Checker)
+#   - build/ mit dem Editor-JS (npm ci && npm run build)
+#
+# Aufruf: bin/build-zip [ausgabe-ordner]   (Vorgabe: dist)
+#
+# Lokal in DDEV sieht git das Repo nicht (als Submodul liegt .git ausserhalb des
+# Containers): dann das Archiv auf dem Host bauen und uebergeben:
+#   git archive -o .build-src.tar HEAD && ddev exec env BUILD_ZIP_ARCHIVE=.build-src.tar bin/build-zip
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+out="${1:-dist}"
+stage="$out/ausstello"
+
+rm -rf "$out"
+mkdir -p "$stage"
+
+echo "build-zip: Dateien aus git archive HEAD${BUILD_ZIP_ARCHIVE:+ ($BUILD_ZIP_ARCHIVE)}"
+if [ -n "${BUILD_ZIP_ARCHIVE:-}" ]; then
+    tar -x -f "$BUILD_ZIP_ARCHIVE" -C "$stage"
+else
+    git archive --format=tar HEAD | tar -x -C "$stage"
+fi
+
+echo "build-zip: composer install --no-dev"
+composer install --no-dev --optimize-autoloader --no-interaction --no-progress --working-dir="$stage"
+
+echo "build-zip: Editor-JS"
+npm ci --no-audit --no-fund
+npm run build
+cp -R build "$stage/build"
+
+# composer.json/-lock bleiben (Lizenzangaben der mitgelieferten Pakete), sonst nichts aus der Entwicklung
+for unexpected in .ddev .instance tests docs node_modules assets/editor phpunit.xml.dist phpstan.neon.dist package.json; do
+    if [ -e "$stage/$unexpected" ]; then
+        echo "build-zip: $unexpected gehoert nicht ins ZIP" >&2
+        exit 1
+    fi
+done
+
+(cd "$out" && zip -qr ausstello.zip ausstello)
+echo "build-zip: $out/ausstello.zip ($(du -h "$out/ausstello.zip" | cut -f1))"
