@@ -37,6 +37,7 @@ use Werkraum\Ausstello\Routing\Rewrite;
 use Werkraum\Ausstello\Routing\SlashPolicy;
 use Werkraum\Ausstello\Sitemap\SitemapSource;
 use Werkraum\Ausstello\Sitemap\Sitemaps;
+use Werkraum\Ausstello\Update\Updater;
 
 /**
  * Einstiegspunkt des Plugins. Registriert die einzelnen Teile (Routing, Kopf,
@@ -111,6 +112,7 @@ final class Plugin
         $options->register();
         $sitemap = new SitemapSource($client);
         (new Sitemaps($sitemap))->register();
+        (new Updater(AUSSTELLO_FILE))->register();
 
         if (is_admin()) {
             $cache = new TransientCache();
