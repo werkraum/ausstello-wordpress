@@ -13,3 +13,6 @@ node_modules/
 .DS_Store
 /dist/
 /.build-src.tar
+/.ddev/config.zz-minimum.yaml
+/.instance/minimum-backup.sql.gz
+/.instance/minimum-version

@@ -40,7 +40,7 @@ test('Einstellungen: eigener Menuepunkt, Verbindung, Werte fuer die Integration'
     await expect(page.locator('h1')).toHaveText('ausstello Einstellungen');
     await expect(page.getByText('erreichbar', {exact: true})).toBeVisible();
     // Backend-Ziel passt (ddev console backend:integration:target ...): kein Abgleich-Hinweis
-    await expect(page.locator('.notice-warning')).toHaveCount(0);
+    await expect(page.locator('.ausstello-notice.notice-warning')).toHaveCount(0);
     await expect(page.locator('code', {hasText: `${baseURL}/veranstaltungen`}).first()).toBeVisible();
     await expect(page.locator('code', {hasText: /^\/veranstaltungen\/$/})).toBeVisible();
     // nichts unter Einstellungen oder Werkzeuge

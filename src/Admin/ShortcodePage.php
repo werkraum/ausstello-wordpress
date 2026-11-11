@@ -95,7 +95,7 @@ final readonly class ShortcodePage
         );
 
         if (!$options['available']) {
-            echo '<div class="notice notice-warning inline"><p>' . esc_html__('Die Auswahl ist gerade nicht verfügbar (ausstello-Backend nicht erreichbar).', 'ausstello') . '</p></div>';
+            echo '<div class="notice notice-warning inline ausstello-notice"><p>' . esc_html__('Die Auswahl ist gerade nicht verfügbar (ausstello-Backend nicht erreichbar).', 'ausstello') . '</p></div>';
         }
         echo '<h3>' . esc_html__('Vorauswahl', 'ausstello') . '</h3><div class="ausstello-presets">';
         foreach (self::PRESET_LABELS as $key => $label) {

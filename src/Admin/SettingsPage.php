@@ -212,7 +212,7 @@ final class SettingsPage
         $base = $settings->backendBaseUrl();
         echo '<h2>' . esc_html__('Verbindung', 'ausstello') . '</h2>';
         if ($base === '') {
-            echo '<div class="notice notice-warning inline"><p>' . esc_html__('Noch keine Backend-Adresse eingetragen.', 'ausstello') . '</p></div>';
+            echo '<div class="notice notice-warning inline ausstello-notice"><p>' . esc_html__('Noch keine Backend-Adresse eingetragen.', 'ausstello') . '</p></div>';
 
             return;
         }
@@ -230,7 +230,7 @@ final class SettingsPage
         $items = $reachable ? $this->sitemap->items() : [];
         $problem = BackendCheck::problem($items[0]['loc'] ?? null, home_url('/'), $mapping['prefix'] ?? null, array_values($registry->detailPages()));
         if ($problem !== null) {
-            echo '<div class="notice notice-warning inline"><p>' . esc_html($problem) . '</p></div>';
+            echo '<div class="notice notice-warning inline ausstello-notice"><p>' . esc_html($problem) . '</p></div>';
         }
 
         $listPath = $settings->listPagePath();

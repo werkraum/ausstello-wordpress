@@ -1,0 +1,55 @@
+#!/bin/bash
+## Description: Testinstanz auf die Mindestversionen (PHP 8.2, WordPress 6.5) umstellen und zurueck
+## Usage: minimum on|off
+## Example: ddev minimum on && npm --prefix .instance/e2e test && ddev minimum off
+# Vor jedem Release (Spec Abschnitt 11). "on" sichert die Datenbank, setzt PHP 8.2 ueber
+# die (gitignorte) .ddev/config.zz-minimum.yaml und spielt WordPress 6.5 ueber die
+# vorhandene Installation. "off" stellt Version, PHP und Datenbank wieder her.
+set -euo pipefail
+cd "$DDEV_APPROOT"
+
+override=.ddev/config.zz-minimum.yaml
+backup=.instance/minimum-backup.sql.gz
+version_file=.instance/minimum-version
+
+restart() {
+    # verschachteltes Projekt im Backend-Repo: DDEV fragt nach
+    printf 'y\n' | ddev restart
+}
+
+case "${1:-}" in
+    on)
+        if [ -f "$override" ]; then
+            echo "minimum: ist schon an (ddev minimum off stellt zurueck)." >&2
+            exit 1
+        fi
+        ddev wp core version > "$version_file"
+        ddev export-db --file="$backup"
+        printf '# Von "ddev minimum on" angelegt, "ddev minimum off" loescht sie.\nphp_version: "8.2"\n' > "$override"
+        restart
+        ddev wp core download --version=6.5 --locale=de_DE --force --skip-content
+        # db_version der neueren Version: 6.5 wuerde sonst "Datenbank aktualisieren" verlangen
+        ddev wp core update-db
+        # Ab WordPress 6.8 sind Passwoerter mit bcrypt gespeichert ($wp$...), das kennt 6.5
+        # nicht: Passwort neu setzen, Test-Benutzer legen die Browser-Tests neu an.
+        ddev wp user update werkraum --user_pass='Werkraum123!' --skip-email
+        ddev wp user delete e2e-admin e2e-redaktion --yes 2>/dev/null || true
+        echo "minimum: an - PHP $(ddev exec php -r 'echo PHP_VERSION;'), WordPress $(ddev wp core version)"
+        ;;
+    off)
+        if [ ! -f "$override" ]; then
+            echo "minimum: ist nicht an." >&2
+            exit 1
+        fi
+        rm -f "$override"
+        restart
+        ddev wp core download --version="$(cat "$version_file")" --locale=de_DE --force --skip-content
+        ddev import-db --file="$backup"
+        rm -f "$backup" "$version_file"
+        echo "minimum: aus - PHP $(ddev exec php -r 'echo PHP_VERSION;'), WordPress $(ddev wp core version)"
+        ;;
+    *)
+        echo "Aufruf: ddev minimum on|off" >&2
+        exit 1
+        ;;
+esac
