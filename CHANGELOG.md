@@ -1,5 +1,20 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.0.1
 
-- Plugin-Gerüst: Composer-Autoload, PHPUnit mit Brain Monkey, PHPStan, GitLab-CI.
+Erste Version zum Testen auf echten WordPress-Seiten (noch ohne öffentlichen Mirror, also
+ohne automatische Updates im WordPress-Admin).
+
+- Ausgabe aus dem ausstello-Backend (Envelope v2): Liste mit Filterleiste, Teaser-Liste und
+  Detailseite, als Blöcke im Block-Editor und als Shortcodes für klassischen Editor und
+  Seitenbaukästen.
+- Detailadressen unter der Listenseite (`/veranstaltungen/<termin>`), Weiterleitung auf die
+  richtige Schreibweise, Detail-only-Seiten.
+- SEO: Titel, Beschreibung, Canonical, Robots, Open Graph und Twitter für WordPress ohne
+  SEO-Plugin, mit Yoast SEO und mit Rank Math.
+- Sitemap mit allen Terminen für die WordPress-Sitemap, Yoast SEO und Rank Math.
+- Admin-Menü „ausstello“: Einstellungen (Backend-Adresse, Zugangsdaten, Konstanten aus
+  `wp-config.php`, Verbindungstest, Cache leeren) und Shortcode-Generator mit gemeinsamem Verlauf.
+- CSP-Nonce über den Filter `ausstello_csp_nonce`.
+- Update-Prüfung über die GitHub-Releases des öffentlichen Mirrors (greift, sobald es ihn gibt).
+- Läuft ab PHP 8.2 und WordPress 6.5.

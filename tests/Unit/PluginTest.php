@@ -24,7 +24,7 @@ final class PluginTest extends TestCase
 
         require_once $file;
 
-        self::assertSame('0.0.0', AUSSTELLO_VERSION);
+        self::assertSame(self::headerVersion(), AUSSTELLO_VERSION);
         self::assertSame(realpath(dirname(__DIR__, 2) . '/ausstello.php'), realpath(AUSSTELLO_FILE));
         self::assertSame(realpath(dirname(__DIR__, 2)) . '/', AUSSTELLO_DIR);
         self::assertNotFalse(has_action('plugins_loaded', [Plugin::class, 'boot']));
@@ -34,8 +34,10 @@ final class PluginTest extends TestCase
     {
         $source = (string) file_get_contents(dirname(__DIR__, 2) . '/ausstello.php');
 
-        self::assertMatchesRegularExpression('/^ \* Version:\s+0\.0\.0$/m', $source);
-        self::assertMatchesRegularExpression("/define\('AUSSTELLO_VERSION', '0\.0\.0'\);/", $source);
+        // Release-Tags sind x.y.z; Header und Konstante muessen gleich sein (prueft auch release.yml).
+        $version = self::headerVersion();
+        self::assertMatchesRegularExpression('/^\d+\.\d+\.\d+$/', $version);
+        self::assertStringContainsString("define('AUSSTELLO_VERSION', '" . $version . "');", $source);
         self::assertMatchesRegularExpression('/^ \* Update URI:\s+https:\/\/github\.com\/werkraum\/ausstello-wordpress$/m', $source);
     }
 
@@ -51,5 +53,14 @@ final class PluginTest extends TestCase
 
         self::assertInstanceOf(Plugin::class, $first);
         self::assertSame($first, Plugin::instance());
+    }
+
+    private static function headerVersion(): string
+    {
+        $source = (string) file_get_contents(dirname(__DIR__, 2) . '/ausstello.php');
+        self::assertMatchesRegularExpression('/^ \* Version:\s+(\S+)$/m', $source);
+        preg_match('/^ \* Version:\s+(\S+)$/m', $source, $m);
+
+        return $m[1];
     }
 }
