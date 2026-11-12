@@ -1,5 +1,11 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Editor-Vorschau: Die Filterfelder erscheinen als native Listen, so wie das Backend die
+  Filterleiste ohne JavaScript ausliefert. Die Regel gegen das Filter-Overlay bleibt für
+  ältere Backends.
+
 ## 0.0.1
 
 Erste Version zum Testen auf echten WordPress-Seiten (noch ohne öffentlichen Mirror, also

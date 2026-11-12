@@ -25,16 +25,14 @@ final readonly class EditorAssets
     public const QUERY = ['view' => 'teaser', 'perPage' => 1];
 
     /**
-     * Nur im Editor, wo das Backend-JS nicht laeuft (die Vorschau soll nicht reagieren):
-     * - Das Filter-Modal fuer Mobilgeraete ist im Backend-CSS ein bildschirmfuellendes
-     *   weisses Overlay, das erst das JS versteckt.
-     * - Orte und Kategorien sind native Mehrfachauswahlen, die erst TomSelect zum
-     *   Aufklappfeld macht; ohne JS schauen die Eintraege aus dem 44 px hohen Feld.
-     *   Kasten, Beschriftung und Pfeil bleiben wie im geschlossenen Feld.
+     * Im Editor laeuft das Backend-JS nicht; die Vorschau zeigt die Ausgabe ohne JS.
+     * Seit der Filterleiste mit Progressive Enhancement (Backend, MAINAUSSTELLO-162,
+     * Klasse .ausstello-enhanced) ist das ein bedienbares Formular mit nativen Feldern,
+     * das Modal ist ohne JS unsichtbar. Diese Regel braucht es nur noch fuer Backends
+     * davor, deren CSS das Modal als bildschirmfuellendes weisses Overlay zeigte, das
+     * erst das JS versteckte. Entfaellt, sobald alle Instanzen neuer sind.
      */
-    public const EDITOR_CSS = '.ausstello .ausstello-form-modal{display:none!important}'
-        . '.ausstello form select[multiple]{overflow:hidden}'
-        . '.ausstello form select[multiple] option{display:none;color:transparent}';
+    public const EDITOR_CSS = '.ausstello .ausstello-form-modal{display:none!important}';
 
     public function __construct(private EnvelopeClient $client, private Assets $assets, private Settings $settings)
     {

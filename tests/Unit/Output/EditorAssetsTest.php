@@ -76,14 +76,15 @@ final class EditorAssetsTest extends TestCase
 
     public function test_filterModalStaysHiddenInTheEditor(): void
     {
-        // Das Backend-CSS zeigt das Modal als Vollbild-Overlay; nur das Backend-JS versteckt es
+        // Aeltere Backends zeigen das Modal als Vollbild-Overlay; nur ihr JS versteckt es
         self::assertStringContainsString('.ausstello .ausstello-form-modal{display:none!important}', EditorAssets::EDITOR_CSS);
     }
 
-    public function test_filterSelectEntriesDoNotPeekOutInTheEditor(): void
+    public function test_filterSelectsStayUsableInTheEditor(): void
     {
-        // Ohne TomSelect zeigt die native Mehrfachauswahl ihre Eintraege im Feld
-        self::assertStringContainsString('.ausstello form select[multiple] option{display:none', EditorAssets::EDITOR_CSS);
+        // Ohne JS sind die Filterfelder native Listen (Backend: Progressive Enhancement);
+        // ihre Eintraege auszublenden liesse leere Kaesten stehen
+        self::assertStringNotContainsString('select', EditorAssets::EDITOR_CSS);
     }
 
     public function test_modalFixAlsoWithoutBackendStylesheet(): void

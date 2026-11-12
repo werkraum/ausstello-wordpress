@@ -3,9 +3,9 @@ import path from 'node:path';
 import {expect, test, type Frame, type Page} from '@playwright/test';
 import {login} from './helpers';
 
-// Vorschau im Block-Editor (Plan Task 12, Step 6a). Sichert die Regeln in
-// EditorAssets::EDITOR_CSS gegen Aenderungen am Backend-Markup ab, bis das Backend
-// Filter-Modal und Filterfelder ohne JavaScript bedienbar macht (Issue an das Team).
+// Vorschau im Block-Editor (Plan Task 12, Step 6a). Im Editor laeuft das Backend-JS
+// nicht: die Vorschau zeigt die Filterleiste so, wie das Backend sie ohne JS ausliefert
+// (Progressive Enhancement, MAINAUSSTELLO-162): kein Overlay, native Filterfelder.
 
 const PLUGIN_DIR = path.resolve(__dirname, '../../..');
 
@@ -37,7 +37,7 @@ const backendStylesheets = (frame: Frame) => frame.evaluate(() => [...document.q
     .filter((link) => link.href.includes('/output/'))
     .map((link) => ({href: link.href, loaded: link.sheet !== null})));
 
-test('Editor: Vorschau im ausstello-Design ohne Ueberdeckung und ohne durchscheinende Filtereintraege', async ({page}) => {
+test('Editor: Vorschau im ausstello-Design ohne Ueberdeckung, Filterleiste wie ohne JS', async ({page}) => {
     // Vorgabe (an), auch wenn ein abgebrochener Lauf den Schalter aus gelassen hat
     try {
         wp('option', 'delete', 'ausstello_editor_styles');
@@ -60,11 +60,13 @@ test('Editor: Vorschau im ausstello-Design ohne Ueberdeckung und ohne durchschei
         .map((el) => el.className));
     expect(fixed).toEqual([]);
 
-    // Filterfelder: Kasten wie geschlossen, keine Eintraege sichtbar (ohne TomSelect)
-    const options = await frame.evaluate(() => [...document.querySelectorAll('.ausstello form select[multiple] option')]
-        .map((option) => getComputedStyle(option).display));
-    expect(options.length, 'Filterfelder mit Eintraegen in der Vorschau').toBeGreaterThan(0);
-    expect(options.filter((display) => display !== 'none')).toEqual([]);
+    // Filterleiste im Zustand ohne JS: native Listen mit Eintraegen, keine abgeschnittenen Felder
+    const selects = await frame.evaluate(() => [...document.querySelectorAll<HTMLSelectElement>('.ausstello form select[multiple]')]
+        .filter((select) => getComputedStyle(select).display !== 'none')
+        .map((select) => ({enhanced: select.closest('.ausstello')?.classList.contains('ausstello-enhanced') ?? false, height: select.getBoundingClientRect().height})));
+    expect(selects.length, 'Filterfelder in der Vorschau').toBeGreaterThan(0);
+    expect(selects.filter((select) => select.enhanced)).toEqual([]);
+    expect(selects.filter((select) => select.height <= 44), 'Listen hoeher als das geschlossene Feld').toEqual([]);
 
     // Klick auf einen Termin waehlt nur den Block, der Editor bleibt
     const url = page.url();
