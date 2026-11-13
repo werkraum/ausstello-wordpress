@@ -1,5 +1,5 @@
 // JSX klassisch ueber createElement: react-jsx-runtime gibt es erst ab WordPress 6.6
-import { createElement, Fragment } from '@wordpress/element';
+import { createElement, Fragment, useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { BlockIcon, InspectorControls, useBlockProps } from '@wordpress/block-editor';
 import { PanelBody, Placeholder, RangeControl, ToggleControl, Notice, Spinner } from '@wordpress/components';
@@ -50,13 +50,62 @@ function PresetPanels( { attributes, setAttributes } ) {
 }
 
 /**
- * Vorschau ohne Interaktion: Links, Filterformular und Blaettern reagieren im
- * Editor nicht, ein Klick waehlt nur den Block aus.
+ * Das Ausgabe-Skript des Backends im Dokument der Vorschau (meist das Editor-iframe),
+ * damit die Filterleiste aussieht wie auf der Seite (Aufklappfelder statt nativer
+ * Listen). Adressen aus EditorAssets (window.ausstelloEditor.modules); ohne sie
+ * (Editor-Vorschau im ausstello-Design aus, Backend nicht erreichbar) bleibt es beim
+ * Zustand ohne JS. Jedes Modul nur einmal je Dokument; nach jedem Neuzeichnen der
+ * Vorschau richtet ausstello:scan das neue HTML ein (je Wurzel nur einmal).
+ *
+ * @param {HTMLElement|null} container Vorschau-Container
+ */
+function useBackendScript( container ) {
+	useEffect( () => {
+		const modules = window.ausstelloEditor?.modules ?? [];
+		if ( ! container || modules.length === 0 ) {
+			return undefined;
+		}
+		const doc = container.ownerDocument;
+		modules.forEach( ( src ) => {
+			if ( [ ...doc.querySelectorAll( 'script[data-ausstello-preview]' ) ].some( ( script ) => script.src === src ) ) {
+				return;
+			}
+			const script = doc.createElement( 'script' );
+			script.type = 'module';
+			script.src = src;
+			script.dataset.ausstelloPreview = '';
+			doc.head.appendChild( script );
+		} );
+
+		const view = doc.defaultView;
+		let frame = 0;
+		const scan = () => {
+			view.cancelAnimationFrame( frame );
+			frame = view.requestAnimationFrame( () => doc.dispatchEvent( new view.Event( 'ausstello:scan' ) ) );
+		};
+		const observer = new view.MutationObserver( scan );
+		observer.observe( container, { childList: true, subtree: true } );
+		scan();
+
+		return () => {
+			observer.disconnect();
+			view.cancelAnimationFrame( frame );
+		};
+	}, [ container ] );
+}
+
+/**
+ * Vorschau ohne Interaktion: Links, Filterformular, Aufklappfelder und Blaettern
+ * reagieren im Editor nicht (inert, keine Zeigerereignisse), ein Klick waehlt nur
+ * den Block aus.
  */
 function Preview( { name, attributes } ) {
+	const [ container, setContainer ] = useState( null );
+	useBackendScript( container );
+
 	return (
 		<div { ...useBlockProps() }>
-			<div style={ { pointerEvents: 'none' } } inert="">
+			<div ref={ setContainer } style={ { pointerEvents: 'none' } } inert="">
 				<ServerSideRender block={ name } attributes={ attributes } />
 			</div>
 		</div>

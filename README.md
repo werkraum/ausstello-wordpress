@@ -43,8 +43,9 @@ unberührt.
 - **Listen-Seite** – Ziel des „Zurück“-Links im Termin.
 - **Detail-Präfix** – siehe „Detailadressen“.
 - **Weitere ausstello-Seiten** – nur für Seitenbaukästen, siehe unten.
-- **Editor-Vorschau im ausstello-Design** – Vorschau im Block-Editor mit Stylesheet und Farben
-  des Backends (Vorgabe an). Ausschalten, falls eine Änderung im Backend die Vorschau stört.
+- **Editor-Vorschau im ausstello-Design** – Vorschau im Block-Editor mit Stylesheet, Farben
+  und Skript des Backends (Vorgabe an): sie sieht aus wie die Seite, lässt sich aber nicht
+  bedienen. Ausschalten, falls eine Änderung im Backend die Vorschau stört.
 
 Backend-Adresse, Zeitlimit und Cache-Lebensdauer lassen sich in `wp-config.php` festlegen
 (`AUSSTELLO_BACKEND_URL`, `AUSSTELLO_TIMEOUT`, `AUSSTELLO_CACHE_MAX_LIFETIME`); die Felder sind dann

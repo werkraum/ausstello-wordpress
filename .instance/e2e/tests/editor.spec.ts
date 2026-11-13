@@ -3,9 +3,9 @@ import path from 'node:path';
 import {expect, test, type Frame, type Page} from '@playwright/test';
 import {login} from './helpers';
 
-// Vorschau im Block-Editor (Plan Task 12, Step 6a). Im Editor laeuft das Backend-JS
-// nicht: die Vorschau zeigt die Filterleiste so, wie das Backend sie ohne JS ausliefert
-// (Progressive Enhancement, MAINAUSSTELLO-162): kein Overlay, native Filterfelder.
+// Vorschau im Block-Editor (Plan Task 12, Step 6a). Das Ausgabe-Skript des Backends
+// laeuft auch in der Vorschau: die Filterleiste sieht aus wie auf der Seite
+// (Aufklappfelder, geschlossen), laesst sich aber nicht bedienen (inert).
 
 const PLUGIN_DIR = path.resolve(__dirname, '../../..');
 
@@ -37,7 +37,22 @@ const backendStylesheets = (frame: Frame) => frame.evaluate(() => [...document.q
     .filter((link) => link.href.includes('/output/'))
     .map((link) => ({href: link.href, loaded: link.sheet !== null})));
 
-test('Editor: Vorschau im ausstello-Design ohne Ueberdeckung, Filterleiste wie ohne JS', async ({page}) => {
+const enhancedLists = (frame: Frame) => frame.locator('.wp-block-ausstello-liste .ausstello.ausstello-enhanced');
+
+/** Sichtbare native Mehrfachauswahlen und offene Aufklappfelder der Filterleiste */
+const openFilterLists = (frame: Frame) => frame.evaluate(() => {
+    const visible = (el: Element) => {
+        const style = getComputedStyle(el);
+        const rect = el.getBoundingClientRect();
+        return style.display !== 'none' && style.visibility !== 'hidden' && rect.width > 1 && rect.height > 1;
+    };
+    return {
+        nativeLists: [...document.querySelectorAll('.ausstello form select[multiple]:not(.tomselected)')].filter(visible).length,
+        dropdowns: [...document.querySelectorAll('.ausstello .ts-dropdown')].filter(visible).length,
+    };
+});
+
+test('Editor: Vorschau im ausstello-Design ohne Ueberdeckung, Filterleiste wie auf der Seite', async ({page}) => {
     // Vorgabe (an), auch wenn ein abgebrochener Lauf den Schalter aus gelassen hat
     try {
         wp('option', 'delete', 'ausstello_editor_styles');
@@ -60,19 +75,36 @@ test('Editor: Vorschau im ausstello-Design ohne Ueberdeckung, Filterleiste wie o
         .map((el) => el.className));
     expect(fixed).toEqual([]);
 
-    // Filterleiste im Zustand ohne JS: native Listen mit Eintraegen, keine abgeschnittenen Felder
-    const selects = await frame.evaluate(() => [...document.querySelectorAll<HTMLSelectElement>('.ausstello form select[multiple]')]
-        .filter((select) => getComputedStyle(select).display !== 'none')
-        .map((select) => ({enhanced: select.closest('.ausstello')?.classList.contains('ausstello-enhanced') ?? false, height: select.getBoundingClientRect().height})));
-    expect(selects.length, 'Filterfelder in der Vorschau').toBeGreaterThan(0);
-    expect(selects.filter((select) => select.enhanced)).toEqual([]);
-    expect(selects.filter((select) => select.height <= 44), 'Listen hoeher als das geschlossene Feld').toEqual([]);
+    // Ausgabe-Skript lief: Aufklappfelder geschlossen, keine nativen Listen, Modul nur einmal
+    await expect(enhancedLists(frame).first()).toBeVisible();
+    await expect(frame.locator('.wp-block-ausstello-liste .ts-wrapper').first()).toBeVisible();
+    expect(await openFilterLists(frame)).toEqual({nativeLists: 0, dropdowns: 0});
+    const modules = await frame.evaluate(() => [...document.querySelectorAll<HTMLScriptElement>('script[data-ausstello-preview]')].map((script) => script.src));
+    expect(modules).toHaveLength(1);
+    expect(modules[0]).toContain('/output/');
+
+    // Bedienen geht nicht: Klick auf ein Aufklappfeld oeffnet nichts, waehlt nur den Block
+    await frame.locator('.wp-block-ausstello-liste .ts-control').first().click({force: true});
+    await expect(frame.locator('.wp-block-ausstello-liste.is-selected')).toHaveCount(1);
+    expect(await openFilterLists(frame)).toEqual({nativeLists: 0, dropdowns: 0});
 
     // Klick auf einen Termin waehlt nur den Block, der Editor bleibt
     const url = page.url();
     await frame.locator('.wp-block-ausstello-liste a.ausstello-list-teaser').first().click({force: true});
     await expect(frame.locator('.wp-block-ausstello-liste.is-selected')).toHaveCount(1);
     expect(page.url()).toBe(url);
+
+    // Neu gezeichnete Vorschau (Einstellung geaendert) bekommt wieder die Aufklappfelder
+    const before = await frame.locator('.wp-block-ausstello-liste a.ausstello-list-teaser').count();
+    await page.evaluate(() => {
+        const {select, dispatch} = (window as any).wp.data;
+        const block = select('core/block-editor').getBlocks().find((b: any) => b.name === 'ausstello/liste');
+        dispatch('core/block-editor').updateBlockAttributes(block.clientId, {perPage: block.attributes.perPage === 10 ? 11 : 10});
+    });
+    await expect.poll(() => frame.locator('.wp-block-ausstello-liste a.ausstello-list-teaser').count()).not.toBe(before);
+    await expect(enhancedLists(frame).first()).toBeVisible();
+    expect(await openFilterLists(frame)).toEqual({nativeLists: 0, dropdowns: 0});
+    expect(await frame.locator('script[data-ausstello-preview]').count()).toBe(1);
 });
 
 test('Editor: ohne ausstello-Design bleibt die schlichte Vorschau', async ({page}) => {
@@ -80,6 +112,8 @@ test('Editor: ohne ausstello-Design bleibt die schlichte Vorschau', async ({page
     try {
         const frame = await openEditor(page, '/themen/kinder');
         expect(await backendStylesheets(frame)).toEqual([]);
+        expect(await frame.locator('script[data-ausstello-preview]').count(), 'kein Backend-Skript').toBe(0);
+        await expect(enhancedLists(frame)).toHaveCount(0);
         await expect(frame.locator('.wp-block-ausstello-liste a.ausstello-list-teaser').first()).toBeVisible();
         await expect(frame.locator('.wp-block-ausstello-teaser .ausstello').first()).toBeVisible();
     } finally {

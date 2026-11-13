@@ -1,5 +1,12 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Editor-Vorschau: Das Skript des Backends läuft auch in der Vorschau, die Filterleiste
+  sieht aus wie auf der Seite (geschlossene Aufklappfelder, „ZEITRAUM: ab“) statt
+  offener Listen. Bedienen lässt sich die Vorschau weiterhin nicht. Behebt auch die
+  durchscheinenden Einträge in den Filterfeldern bei Backends vor der Filterleiste ohne JS.
+
 ## 0.0.2
 
 - Editor-Vorschau: Die Filterfelder erscheinen als native Listen, so wie das Backend die
