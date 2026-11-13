@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.0.2
 
 - Editor-Vorschau: Die Filterfelder erscheinen als native Listen, so wie das Backend die
   Filterleiste ohne JavaScript ausliefert. Die Regel gegen das Filter-Overlay bleibt für
