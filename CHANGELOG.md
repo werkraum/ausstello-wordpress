@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.0.3
 
 - Editor-Vorschau: Das Skript des Backends läuft auch in der Vorschau, die Filterleiste
   sieht aus wie auf der Seite (geschlossene Aufklappfelder, „ZEITRAUM: ab“) statt
