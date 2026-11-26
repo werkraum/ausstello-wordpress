@@ -1,5 +1,11 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Block-Editor: Die ausstello-Einstellungen von Liste und Teaser-Liste stehen oben in der
+  Seitenleiste und bleiben beisammen. Panels, die Themes oder Plugins an jeden Block hängen,
+  erscheinen darunter statt darüber oder zwischen der Darstellung und der Vorauswahl.
+
 ## 0.0.3
 
 - Editor-Vorschau: Das Skript des Backends läuft auch in der Vorschau, die Filterleiste

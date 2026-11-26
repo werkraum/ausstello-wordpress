@@ -120,3 +120,43 @@ test('Editor: ohne ausstello-Design bleibt die schlichte Vorschau', async ({page
         wp('option', 'delete', 'ausstello_editor_styles');
     }
 });
+
+// Themes und Plugins haengen eigene Panels an jeden Block, vor oder nach dem Block.
+// Die ausstello-Einstellungen stehen trotzdem oben und beisammen, auch die Vorauswahl,
+// die erst nach dem Laden der Optionen erscheint.
+test('Editor: ausstello-Einstellungen oben in der Seitenleiste, fremde Panels darunter', async ({page}) => {
+    await openEditor(page, '/themen/kinder');
+
+    await page.evaluate(() => {
+        const {element, blockEditor, components, compose, hooks} = (window as any).wp;
+        const el = element.createElement;
+        const panel = (title: string) => el(blockEditor.InspectorControls, null, el(components.PanelBody, {title, initialOpen: false}, 'x'));
+        hooks.addFilter('editor.BlockEdit', 'e2e/davor', compose.createHigherOrderComponent((BlockEdit: any) => (props: any) =>
+            el(element.Fragment, null, panel('Fremd davor'), el(BlockEdit, props)), 'e2eDavor'));
+        hooks.addFilter('editor.BlockEdit', 'e2e/danach', compose.createHigherOrderComponent((BlockEdit: any) => (props: any) =>
+            el(element.Fragment, null, el(BlockEdit, props), panel('Fremd danach')), 'e2eDanach'));
+    });
+
+    const select = (name: string) => page.evaluate((blockName) => {
+        const {select, dispatch} = (window as any).wp.data;
+        const block = select('core/block-editor').getBlocks().find((b: any) => b.name === blockName);
+        dispatch('core/block-editor').selectBlock(block.clientId);
+        dispatch('core/edit-post').openGeneralSidebar('edit-post/block');
+    }, name);
+    const titles = page.locator('.block-editor-block-inspector .components-panel__body-title');
+    const presets = ['Vorauswahl: Orte', 'Vorauswahl: Tags', 'Vorauswahl: Hauptkategorien', 'Vorauswahl: Nebenkategorien'];
+
+    // zweimal: die Panels werden bei jeder Auswahl neu eingehaengt
+    for (const name of ['ausstello/liste', 'ausstello/teaser', 'ausstello/liste']) {
+        await select(name);
+        await expect(titles.getByText('Vorauswahl: Nebenkategorien')).toBeVisible();
+        const all = (await titles.allInnerTexts()).map((title) => title.replace(/\s*\(\d+\)$/, '').trim());
+        expect(all.slice(0, 7), name).toEqual(['Darstellung', ...presets, 'Fremd davor', 'Fremd danach']);
+    }
+
+    // Einstellen geht weiter ueber die Seitenleiste
+    const hidden = () => page.evaluate(() => (window as any).wp.data.select('core/block-editor').getSelectedBlock().attributes.hideFilterbar);
+    const before = await hidden();
+    await page.locator('.block-editor-block-inspector').getByLabel('Filterleiste ausblenden').click();
+    expect(await hidden()).toBe(!before);
+});

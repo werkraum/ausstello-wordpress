@@ -1,7 +1,7 @@
 // JSX klassisch ueber createElement: react-jsx-runtime gibt es erst ab WordPress 6.6
 import { createElement, Fragment, useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { BlockIcon, InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import { BlockIcon, useBlockProps } from '@wordpress/block-editor';
 import { PanelBody, Placeholder, RangeControl, ToggleControl, Notice, Spinner } from '@wordpress/components';
 import ServerSideRender from '@wordpress/server-side-render';
 
@@ -112,54 +112,61 @@ function Preview( { name, attributes } ) {
 	);
 }
 
-export function ListEdit( { name, attributes, setAttributes } ) {
+/**
+ * Seitenleiste der Liste. Gerendert ueber withInspectorFirst (index.js), nicht im
+ * Edit, damit sie vor den Panels von Themes und Plugins steht.
+ */
+export function ListInspector( { attributes, setAttributes } ) {
 	return (
 		<>
-			<InspectorControls>
-				<PanelBody title={ __( 'Darstellung', 'ausstello' ) }>
-					<RangeControl
-						label={ __( 'Termine pro Seite', 'ausstello' ) }
-						min={ 10 }
-						max={ 50 }
-						value={ attributes.perPage }
-						onChange={ ( perPage ) => setAttributes( { perPage: perPage ?? 10 } ) }
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-					/>
-					<ToggleControl
-						label={ __( 'Filterleiste ausblenden', 'ausstello' ) }
-						checked={ attributes.hideFilterbar }
-						onChange={ ( hideFilterbar ) => setAttributes( { hideFilterbar } ) }
-						__nextHasNoMarginBottom
-					/>
-				</PanelBody>
-				<PresetPanels attributes={ attributes } setAttributes={ setAttributes } />
-			</InspectorControls>
-			<Preview name={ name } attributes={ attributes } />
+			<PanelBody title={ __( 'Darstellung', 'ausstello' ) }>
+				<RangeControl
+					label={ __( 'Termine pro Seite', 'ausstello' ) }
+					min={ 10 }
+					max={ 50 }
+					value={ attributes.perPage }
+					onChange={ ( perPage ) => setAttributes( { perPage: perPage ?? 10 } ) }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+				/>
+				<ToggleControl
+					label={ __( 'Filterleiste ausblenden', 'ausstello' ) }
+					checked={ attributes.hideFilterbar }
+					onChange={ ( hideFilterbar ) => setAttributes( { hideFilterbar } ) }
+					__nextHasNoMarginBottom
+				/>
+			</PanelBody>
+			<PresetPanels attributes={ attributes } setAttributes={ setAttributes } />
 		</>
 	);
 }
 
-export function TeaserEdit( { name, attributes, setAttributes } ) {
+/** Seitenleiste der Teaser-Liste, siehe ListInspector. */
+export function TeaserInspector( { attributes, setAttributes } ) {
 	return (
 		<>
-			<InspectorControls>
-				<PanelBody title={ __( 'Darstellung', 'ausstello' ) }>
-					<RangeControl
-						label={ __( 'Anzahl', 'ausstello' ) }
-						min={ 1 }
-						max={ 24 }
-						value={ attributes.perPage }
-						onChange={ ( perPage ) => setAttributes( { perPage: perPage ?? 3 } ) }
-						__next40pxDefaultSize
-						__nextHasNoMarginBottom
-					/>
-				</PanelBody>
-				<PresetPanels attributes={ attributes } setAttributes={ setAttributes } />
-			</InspectorControls>
-			<Preview name={ name } attributes={ attributes } />
+			<PanelBody title={ __( 'Darstellung', 'ausstello' ) }>
+				<RangeControl
+					label={ __( 'Anzahl', 'ausstello' ) }
+					min={ 1 }
+					max={ 24 }
+					value={ attributes.perPage }
+					onChange={ ( perPage ) => setAttributes( { perPage: perPage ?? 3 } ) }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+				/>
+			</PanelBody>
+			<PresetPanels attributes={ attributes } setAttributes={ setAttributes } />
 		</>
 	);
+}
+
+export function ListEdit( { name, attributes } ) {
+	return <Preview name={ name } attributes={ attributes } />;
+}
+
+export function TeaserEdit( { name, attributes } ) {
+	return <Preview name={ name } attributes={ attributes } />;
 }
 
 export function DetailEdit() {
