@@ -6,7 +6,6 @@ namespace Werkraum\Ausstello\Request;
 
 use Werkraum\Ausstello\Client\EnvelopeClient;
 use Werkraum\Ausstello\Client\Log;
-use Werkraum\Ausstello\Config\Settings;
 use Werkraum\Ausstello\Head\UrlHeadRules;
 use Werkraum\Ausstello\Pages\PageScanner;
 
@@ -23,7 +22,6 @@ final readonly class Prefetch
         private EnvelopeClient $client,
         private PageScanner $scanner,
         private ListQueryBuilder $builder,
-        private Settings $settings,
         private PageState $state,
         private Log $log,
     ) {
@@ -89,8 +87,8 @@ final readonly class Prefetch
         if (!Segment::isValid($segment) || $context->lastSegment() !== $segment) {
             return 404;
         }
-        $listPath = $this->settings->listPagePath();
-        $envelope = $this->client->envelope('termin/' . rawurlencode($segment), $listPath !== null ? ['base' => $listPath] : []);
+        // Zurueck-Link: Listen-URL aus ausstello („Veröffentlichung → Integration“)
+        $envelope = $this->client->envelope('termin/' . rawurlencode($segment));
         $this->state->detail = $envelope;
         if (!$envelope->available) {
             return 503;

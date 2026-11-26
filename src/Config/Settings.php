@@ -29,8 +29,8 @@ final class Settings
         'backend_url' => 'ausstello_backend_url',
         'timeout' => 'ausstello_timeout',
         'cache_max_lifetime' => 'ausstello_cache_max_lifetime',
-        'list_page' => 'ausstello_list_page',
         'prefix_mapping' => 'ausstello_prefix_mapping',
+        'detected_prefix' => 'ausstello_detected_prefix',
         'extra_pages' => 'ausstello_extra_pages',
         'editor_styles' => 'ausstello_editor_styles',
     ];
@@ -40,7 +40,7 @@ final class Settings
     private const PAGE_TYPES = ['list', 'detail'];
 
     /**
-     * @param array<string, mixed> $values Schluessel wie in OPTIONS, dazu list_page_path
+     * @param array<string, mixed> $values Schluessel wie in OPTIONS
      * @param list<string> $locked Einstellungen, die per Konstante festgelegt sind
      */
     public function __construct(
@@ -54,17 +54,6 @@ final class Settings
         return self::fromLookups(
             static fn (string $option): mixed => get_option($option, null),
             static fn (string $constant): mixed => defined($constant) ? constant($constant) : null,
-            static function (int $pageId): ?string {
-                if (get_post_status($pageId) !== 'publish') {
-                    return null;
-                }
-                // Startseite als Listen-Seite: ihre Adresse ist /, nicht ihr Slug.
-                if (get_option('show_on_front') === 'page' && (int) get_option('page_on_front') === $pageId) {
-                    return '/';
-                }
-
-                return get_page_uri($pageId) ?: null;
-            },
         );
     }
 
@@ -73,9 +62,8 @@ final class Settings
      *
      * @param callable(string): mixed $option Wert einer Option oder null
      * @param callable(string): mixed $constant Wert einer Konstante oder null, wenn nicht definiert
-     * @param callable(int): ?string $pagePath Pfad einer veroeffentlichten Seite oder null
      */
-    public static function fromLookups(callable $option, callable $constant, callable $pagePath): self
+    public static function fromLookups(callable $option, callable $constant): self
     {
         $values = [];
         $locked = [];
@@ -89,9 +77,6 @@ final class Settings
             }
             $values[$key] = $option($optionName);
         }
-
-        $listPage = self::positiveInt($values['list_page'] ?? null);
-        $values['list_page_path'] = $listPage !== null ? $pagePath($listPage) : null;
 
         return new self($values, $locked);
     }
@@ -151,37 +136,35 @@ final class Settings
     }
 
     /**
-     * Pfad der Listen-Seite ohne Schraegstrich am Ende (Startseite: /); geht als
-     * base an Detail-Abrufe (Zurueck-Link).
-     */
-    public function listPagePath(): ?string
-    {
-        $path = $this->values['list_page_path'] ?? null;
-        if (!is_string($path) || trim($path) === '') {
-            return null;
-        }
-
-        return '/' . trim(trim($path), '/');
-    }
-
-    /**
-     * Detail-Praefix (immer /x/) und die Detail-Seite, die Termine darunter zeigt.
+     * Eingabe „Detail-Präfix → Detail-Seite“: Praefix (immer /x/, '' = automatisch aus
+     * ausstello) und Detail-Seite (0 = automatisch, die einzige Detailseite). Welches
+     * Praefix gilt, entscheidet Routing\DetailPrefix::resolve().
      *
-     * @return array{prefix: string, pageId: int}|null
+     * @return array{prefix: string, pageId: int}
      */
-    public function prefixMapping(): ?array
+    public function prefixMapping(): array
     {
         $mapping = $this->values['prefix_mapping'] ?? null;
         if (!is_array($mapping)) {
-            return null;
+            return ['prefix' => '', 'pageId' => 0];
         }
-        $pageId = self::positiveInt($mapping['pageId'] ?? null);
         $prefix = is_string($mapping['prefix'] ?? null) ? trim(trim($mapping['prefix']), '/') : '';
-        if ($pageId === null || $prefix === '') {
+
+        return ['prefix' => $prefix === '' ? '' : '/' . $prefix . '/', 'pageId' => self::positiveInt($mapping['pageId'] ?? null) ?? 0];
+    }
+
+    /**
+     * Zuletzt aus den Termin-Adressen des Backends ermitteltes Praefix (/x/), null wenn noch keins.
+     */
+    public function detectedPrefix(): ?string
+    {
+        $prefix = $this->values['detected_prefix'] ?? null;
+        if (!is_string($prefix) || trim($prefix) === '') {
             return null;
         }
+        $trimmed = trim(trim($prefix), '/');
 
-        return ['prefix' => '/' . $prefix . '/', 'pageId' => $pageId];
+        return $trimmed === '' ? '/' : '/' . $trimmed . '/';
     }
 
     /**

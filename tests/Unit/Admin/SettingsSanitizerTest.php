@@ -17,18 +17,22 @@ final class SettingsSanitizerTest extends TestCase
         self::assertSame(['prefix' => '/programm/termine/', 'pageId' => 7], SettingsSanitizer::prefixMapping(['prefix' => 'programm/termine', 'pageId' => 7]));
     }
 
-    public function test_prefix_invalidOrIncomplete_isNull(): void
+    public function test_prefix_emptyOrWithoutPage_isAutomatic(): void
+    {
+        self::assertSame(['prefix' => '', 'pageId' => 7], SettingsSanitizer::prefixMapping(['prefix' => '', 'pageId' => 7]));
+        self::assertSame(['prefix' => '', 'pageId' => 7], SettingsSanitizer::prefixMapping(['prefix' => ' / ', 'pageId' => 7]));
+        self::assertSame(['prefix' => '/veranstaltungen/', 'pageId' => 0], SettingsSanitizer::prefixMapping(['prefix' => 'veranstaltungen', 'pageId' => 0]));
+        self::assertSame(['prefix' => '/veranstaltungen/', 'pageId' => 0], SettingsSanitizer::prefixMapping(['prefix' => 'veranstaltungen', 'pageId' => 'x']));
+        self::assertSame(['prefix' => '', 'pageId' => 0], SettingsSanitizer::prefixMapping('kaputt'));
+    }
+
+    public function test_prefix_invalidCharacters_isNull(): void
     {
         foreach ([
-            ['prefix' => '', 'pageId' => 7],
-            ['prefix' => '/', 'pageId' => 7],
-            ['prefix' => 'veranstaltungen', 'pageId' => 0],
-            ['prefix' => 'veranstaltungen', 'pageId' => 'x'],
             ['prefix' => 'ver anstaltungen', 'pageId' => 7],
             ['prefix' => 'a/../b', 'pageId' => 7],
             ['prefix' => '<script>', 'pageId' => 7],
             ['prefix' => 'https://evil.example/x', 'pageId' => 7],
-            'kaputt',
         ] as $input) {
             self::assertNull(SettingsSanitizer::prefixMapping($input), (string) json_encode($input));
         }

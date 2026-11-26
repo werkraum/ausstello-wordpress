@@ -40,8 +40,7 @@ unberührt.
 - **Zeitlimit** – so lange wartet die Seite höchstens auf das Backend (Vorgabe 3 Sekunden).
 - **Max. Cache-Lebensdauer** – höchstens so lange wird eine Antwort gehalten (Vorgabe 300
   Sekunden, 0 = immer frisch). „Cache leeren“ auf derselben Seite holt alles neu.
-- **Listen-Seite** – Ziel des „Zurück“-Links im Termin.
-- **Detail-Präfix** – siehe „Detailadressen“.
+- **Detail-Präfix** – kommt automatisch aus ausstello, siehe „Detailadressen“.
 - **Weitere ausstello-Seiten** – nur für Seitenbaukästen, siehe unten.
 - **Editor-Vorschau im ausstello-Design** – Vorschau im Block-Editor mit Stylesheet, Farben
   und Skript des Backends (Vorgabe an): sie sieht aus wie die Seite, lässt sich aber nicht
@@ -55,8 +54,14 @@ gesperrt.
 
 Im ausstello-Backend unter **Veröffentlichung → Integration** müssen **Domain**, **Listen-URL**
 und **Detail-Präfix** genau zur WordPress-Seite passen – daraus baut das Backend alle Links,
-Canonicals und die Sitemap. Die Einstellungsseite zeigt die passenden Werte an und warnt, wenn die
-Termin-Adressen des Backends nicht zu dieser Website passen.
+Canonicals und die Sitemap. Das Detail-Präfix übernimmt das Plugin von dort (siehe
+„Detailadressen“). Die Einstellungsseite zeigt die passenden Werte an und meldet rot, was nicht
+passt: andere Domain, Präfix nicht ermittelbar, von Hand eingetragenes Präfix weicht ab, keine
+Detail-Seite, Listen-URL fehlt oder führt auf keine Seite mit ausstello-Liste.
+
+Der „zurück“-Link im Termin nimmt den Browserverlauf, wenn es einen gibt. Wird ein Termin direkt
+aufgerufen (Suchmaschine, geteilter Link), führt er auf die **Listen-URL** aus ausstello; eine
+eigene Einstellung dafür hat das Plugin nicht.
 
 ## Einbindung
 
@@ -88,6 +93,13 @@ Detail-Seite“ (z. B. `/veranstaltungen/detail/<termin>`). Mit einem **Detail-P
 auch kürzer: Präfix `/veranstaltungen/` mit der Detail-Seite „Termin“ → `/veranstaltungen/<termin>`,
 die Liste kann dabei auf `/veranstaltungen` liegen. Im Backend dann Listen-URL `/veranstaltungen`
 und Detail-Präfix `/veranstaltungen/`.
+
+Das Präfix trägt man nur in ausstello ein: Das Plugin liest es aus den Termin-Adressen der
+Backend-Sitemap ab – bei jedem Aufruf der Einstellungen und zweimal am Tag (WP-Cron) – und
+merkt sich den letzten Wert. Die Detail-Seite dazu wählt man in den Einstellungen; gibt es nur
+eine, gilt sie automatisch. Lässt sich das Präfix nicht ermitteln (noch keine veröffentlichten
+Termine), kann man es von Hand eintragen; es muss dann 1:1 mit dem Detail-Pfad in ausstello
+übereinstimmen, sonst meldet die Einstellungsseite es rot. Leeren schaltet zurück auf automatisch.
 
 - Echte Seiten gewinnen: `/veranstaltungen/anfahrt` bleibt die Unterseite „Anfahrt“.
 - Unbekannte Termine sind ein echter 404 (Theme-Vorlage `404.php`). Die Detail-Seite ohne Termin

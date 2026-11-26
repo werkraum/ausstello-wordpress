@@ -118,14 +118,6 @@ final class SettingsTest extends TestCase
 
     // --- Seiten-Einstellungen ---
 
-    public function test_listPagePath_isNormalizedWithoutTrailingSlash(): void
-    {
-        self::assertSame('/veranstaltungen', (new Settings(['list_page_path' => 'veranstaltungen/']))->listPagePath());
-        self::assertSame('/', (new Settings(['list_page_path' => '/']))->listPagePath());
-        self::assertNull((new Settings([]))->listPagePath());
-        self::assertNull((new Settings(['list_page_path' => '']))->listPagePath());
-    }
-
     public function test_prefixMapping_isNormalized(): void
     {
         $settings = new Settings(['prefix_mapping' => ['prefix' => 'veranstaltungen', 'pageId' => '12']]);
@@ -134,22 +126,33 @@ final class SettingsTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{mixed}>
+     * @return iterable<string, array{mixed, array{prefix: string, pageId: int}}>
      */
-    public static function invalidPrefixMappings(): iterable
+    public static function partialPrefixMappings(): iterable
     {
-        yield 'fehlt' => [null];
-        yield 'kein Array' => ['veranstaltungen'];
-        yield 'ohne Seite' => [['prefix' => '/veranstaltungen/']];
-        yield 'Seite 0' => [['prefix' => '/veranstaltungen/', 'pageId' => 0]];
-        yield 'nur Schraegstrich' => [['prefix' => '/', 'pageId' => 12]];
-        yield 'leer' => [['prefix' => '', 'pageId' => 12]];
+        yield 'fehlt' => [null, ['prefix' => '', 'pageId' => 0]];
+        yield 'kein Array' => ['veranstaltungen', ['prefix' => '', 'pageId' => 0]];
+        yield 'ohne Seite' => [['prefix' => '/veranstaltungen/'], ['prefix' => '/veranstaltungen/', 'pageId' => 0]];
+        yield 'Seite 0' => [['prefix' => '/veranstaltungen/', 'pageId' => 0], ['prefix' => '/veranstaltungen/', 'pageId' => 0]];
+        yield 'nur Schraegstrich' => [['prefix' => '/', 'pageId' => 12], ['prefix' => '', 'pageId' => 12]];
+        yield 'leer' => [['prefix' => '', 'pageId' => 12], ['prefix' => '', 'pageId' => 12]];
     }
 
-    #[DataProvider('invalidPrefixMappings')]
-    public function test_prefixMapping_isNullWhenIncomplete(mixed $value): void
+    /**
+     * @param array{prefix: string, pageId: int} $expected
+     */
+    #[DataProvider('partialPrefixMappings')]
+    public function test_prefixMapping_emptyPartsMeanAutomatic(mixed $value, array $expected): void
     {
-        self::assertNull((new Settings(['prefix_mapping' => $value]))->prefixMapping());
+        self::assertSame($expected, (new Settings(['prefix_mapping' => $value]))->prefixMapping());
+    }
+
+    public function test_detectedPrefix(): void
+    {
+        self::assertSame('/veranstaltungen/', (new Settings(['detected_prefix' => 'veranstaltungen']))->detectedPrefix());
+        self::assertSame('/', (new Settings(['detected_prefix' => '/']))->detectedPrefix());
+        self::assertNull((new Settings(['detected_prefix' => '']))->detectedPrefix());
+        self::assertNull((new Settings([]))->detectedPrefix());
     }
 
     public function test_extraPages_keepsOnlyValidEntries(): void
@@ -186,7 +189,6 @@ final class SettingsTest extends TestCase
         $settings = Settings::fromLookups(
             static fn (string $name): mixed => $options[$name] ?? null,
             static fn (string $name): mixed => $constants[$name] ?? null,
-            static fn (int $pageId): ?string => null,
         );
 
         self::assertSame('https://konstante.example', $settings->backendBaseUrl());
@@ -198,68 +200,21 @@ final class SettingsTest extends TestCase
         self::assertFalse($settings->isLocked('unbekannt'));
     }
 
-    public function test_fromLookups_resolvesListPageIdToPath(): void
-    {
-        $options = ['ausstello_list_page' => '12'];
-
-        $settings = Settings::fromLookups(
-            static fn (string $name): mixed => $options[$name] ?? null,
-            static fn (string $name): mixed => null,
-            static fn (int $pageId): ?string => $pageId === 12 ? 'veranstaltungen' : null,
-        );
-
-        self::assertSame('/veranstaltungen', $settings->listPagePath());
-    }
-
-    public function test_fromLookups_unpublishedListPageGivesNoPath(): void
-    {
-        $settings = Settings::fromLookups(
-            static fn (string $name): mixed => $name === 'ausstello_list_page' ? 12 : null,
-            static fn (string $name): mixed => null,
-            static fn (int $pageId): ?string => null,
-        );
-
-        self::assertNull($settings->listPagePath());
-    }
-
-    public function test_fromWordPress_readsOptionsAndPublishedListPage(): void
+    public function test_fromWordPress_readsOptions(): void
     {
         $options = [
             'ausstello_backend_url' => 'https://b.example',
-            'ausstello_list_page' => 12,
             'ausstello_prefix_mapping' => ['prefix' => '/veranstaltungen/', 'pageId' => 13],
             'ausstello_extra_pages' => [['pageId' => 14, 'type' => 'list']],
         ];
         Functions\when('get_option')->alias(static fn (string $name, mixed $default = false): mixed => $options[$name] ?? $default);
-        Functions\when('get_post_status')->alias(static fn (int $id): string|false => $id === 12 ? 'publish' : false);
-        Functions\when('get_page_uri')->alias(static fn (int $id): string => $id === 12 ? 'veranstaltungen' : '');
 
         $settings = Settings::fromWordPress();
 
         self::assertSame('https://b.example', $settings->backendBaseUrl());
-        self::assertSame('/veranstaltungen', $settings->listPagePath());
         self::assertSame(['prefix' => '/veranstaltungen/', 'pageId' => 13], $settings->prefixMapping());
         self::assertSame([['pageId' => 14, 'type' => 'list']], $settings->extraPages());
         self::assertFalse($settings->isLocked('backend_url'));
-    }
-
-    public function test_fromWordPress_frontPageAsListPageHasPathSlash(): void
-    {
-        $options = ['ausstello_list_page' => 12, 'show_on_front' => 'page', 'page_on_front' => '12'];
-        Functions\when('get_option')->alias(static fn (string $name, mixed $default = false): mixed => $options[$name] ?? $default);
-        Functions\when('get_post_status')->justReturn('publish');
-        Functions\when('get_page_uri')->justReturn('startseite');
-
-        self::assertSame('/', Settings::fromWordPress()->listPagePath());
-    }
-
-    public function test_fromWordPress_draftListPageGivesNoPath(): void
-    {
-        Functions\when('get_option')->alias(static fn (string $name, mixed $default = false): mixed => $name === 'ausstello_list_page' ? 12 : $default);
-        Functions\when('get_post_status')->justReturn('draft');
-        Functions\expect('get_page_uri')->never();
-
-        self::assertNull(Settings::fromWordPress()->listPagePath());
     }
 
     /**

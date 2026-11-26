@@ -8,6 +8,8 @@ use Werkraum\Ausstello\Client\EnvelopeClient;
 use Werkraum\Ausstello\Config\Settings;
 use Werkraum\Ausstello\Pages\PageRegistry;
 use Werkraum\Ausstello\Pages\RegistryHooks;
+use Werkraum\Ausstello\Routing\DetailPrefix;
+use Werkraum\Ausstello\Routing\PrefixSync;
 use Werkraum\Ausstello\Sitemap\SitemapSource;
 
 /**
@@ -15,16 +17,22 @@ use Werkraum\Ausstello\Sitemap\SitemapSource;
  * Konstante in wp-config.php festliegen, sind gesperrt und behalten beim Speichern
  * ihren Wert. Aendern sich Listen-Seite, Praefix oder weitere Seiten, wird die
  * Registry neu aufgebaut (die Rewrite-Regeln folgen beim naechsten Aufruf).
+ *
+ * Bei jedem Aufruf holt die Seite das Detail-Praefix aus ausstello (PrefixSync) und
+ * zeigt rot, was nicht zusammenpasst (BackendCheck): oben und am Feld „Detail-Präfix“.
  */
 final class SettingsPage
 {
     public const GROUP = 'ausstello';
 
     /** Optionen, nach deren Aenderung die Registry neu gebaut wird */
-    private const REGISTRY_OPTIONS = ['list_page', 'prefix_mapping', 'extra_pages'];
+    private const REGISTRY_OPTIONS = ['prefix_mapping', 'extra_pages'];
 
-    public function __construct(private readonly EnvelopeClient $client, private readonly SitemapSource $sitemap)
-    {
+    public function __construct(
+        private readonly EnvelopeClient $client,
+        private readonly SitemapSource $sitemap,
+        private readonly PrefixSync $prefixSync,
+    ) {
     }
 
     public function register(): void
@@ -43,7 +51,6 @@ final class SettingsPage
         register_setting(self::GROUP, $o['backend_url'], ['type' => 'string', 'sanitize_callback' => [$this, 'sanitizeBackendUrl']]);
         register_setting(self::GROUP, $o['timeout'], ['type' => 'string', 'sanitize_callback' => fn (mixed $v): mixed => $this->locked('timeout') ?? SettingsSanitizer::timeout($v)]);
         register_setting(self::GROUP, $o['cache_max_lifetime'], ['type' => 'integer', 'sanitize_callback' => fn (mixed $v): mixed => $this->locked('cache_max_lifetime') ?? SettingsSanitizer::cacheLifetime($v)]);
-        register_setting(self::GROUP, $o['list_page'], ['type' => 'integer', 'sanitize_callback' => [SettingsSanitizer::class, 'pageId']]);
         register_setting(self::GROUP, $o['prefix_mapping'], ['type' => 'array', 'sanitize_callback' => [$this, 'sanitizePrefix']]);
         register_setting(self::GROUP, $o['extra_pages'], ['type' => 'array', 'sanitize_callback' => [SettingsSanitizer::class, 'extraPages']]);
         register_setting(self::GROUP, $o['editor_styles'], ['type' => 'string', 'sanitize_callback' => [SettingsSanitizer::class, 'flag']]);
@@ -76,23 +83,20 @@ final class SettingsPage
     }
 
     /**
-     * @return array{prefix: string, pageId: int}|string '' = keine Zuordnung
+     * Ungueltiges Praefix: Fehlermeldung, Praefix wieder automatisch.
+     *
+     * @return array{prefix: string, pageId: int}
      */
-    public function sanitizePrefix(mixed $input): array|string
+    public function sanitizePrefix(mixed $input): array
     {
         $mapping = SettingsSanitizer::prefixMapping($input);
-        $prefix = is_array($input) && is_string($input['prefix'] ?? null) ? trim($input['prefix'], " \t/") : '';
-        if ($mapping === null && $prefix !== '') {
-            add_settings_error(
-                Settings::OPTIONS['prefix_mapping'],
-                'prefix',
-                SettingsSanitizer::pageId($input['pageId'] ?? null) === 0
-                    ? __('Für das Detail-Präfix bitte eine Detail-Seite wählen.', 'ausstello')
-                    : __('Das Detail-Präfix darf nur Buchstaben, Ziffern, - _ . ~ und / enthalten.', 'ausstello'),
-            );
+        if ($mapping === null) {
+            add_settings_error(Settings::OPTIONS['prefix_mapping'], 'prefix', __('Das Detail-Präfix darf nur Buchstaben, Ziffern, - _ . ~ und / enthalten.', 'ausstello'));
+
+            return ['prefix' => '', 'pageId' => SettingsSanitizer::pageId(is_array($input) ? ($input['pageId'] ?? null) : null)];
         }
 
-        return $mapping ?? '';
+        return $mapping;
     }
 
     public function rebuildRegistry(): void
@@ -113,7 +117,8 @@ final class SettingsPage
         if (($_GET['ausstello_notice'] ?? '') === 'cache') { // phpcs:ignore WordPress.Security.NonceVerification -- nur Anzeige
             echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__('Der Cache ist geleert.', 'ausstello') . '</p></div>';
         }
-        $this->renderStatus($settings);
+        $check = $this->check($settings);
+        $this->renderStatus($settings, $check);
 
         echo '<form method="post" action="options.php">';
         settings_fields(self::GROUP);
@@ -155,17 +160,39 @@ final class SettingsPage
             $this->lockNote($lockedCache, 'AUSSTELLO_CACHE_MAX_LIFETIME');
         });
 
-        $this->row(__('Listen-Seite', 'ausstello'), 'ausstello-list-page', function () use ($o): void {
-            echo self::pageSelect($o['list_page'], 'ausstello-list-page', (int) get_option($o['list_page'], 0)); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_dropdown_pages
-            echo '<p class="description">' . esc_html__('Seite mit der Terminliste; der „Zurück“-Link im Termin führt dorthin.', 'ausstello') . '</p>';
-        });
-
-        $mapping = $settings->prefixMapping();
-        $this->row(__('Detail-Präfix', 'ausstello'), 'ausstello-prefix', function () use ($o, $mapping): void {
-            printf('<input type="text" class="regular-text code" id="ausstello-prefix" name="%s[prefix]" value="%s" placeholder="/veranstaltungen/"> ', esc_attr($o['prefix_mapping']), esc_attr($mapping['prefix'] ?? ''));
+        $input = $settings->prefixMapping();
+        $detected = $settings->detectedPrefix();
+        $detailPages = PageRegistry::fromOption()->detailPages();
+        $this->row(__('Detail-Präfix', 'ausstello'), 'ausstello-prefix', function () use ($o, $input, $detected, $detailPages, $check): void {
+            printf(
+                '<input type="text" class="regular-text code" id="ausstello-prefix" name="%s[prefix]" value="%s" placeholder="%s"> ',
+                esc_attr($o['prefix_mapping']),
+                esc_attr($input['prefix']),
+                /* translators: %s: Praefix aus ausstello, z. B. /veranstaltungen/ */
+                esc_attr($detected !== null ? sprintf(__('automatisch: %s', 'ausstello'), $detected) : __('automatisch', 'ausstello')),
+            );
             echo '<label for="ausstello-prefix-page">' . esc_html__('zeigt Termine mit der Detail-Seite', 'ausstello') . '</label> ';
-            echo self::pageSelect($o['prefix_mapping'] . '[pageId]', 'ausstello-prefix-page', $mapping['pageId'] ?? 0); // phpcs:ignore WordPress.Security.EscapeOutput -- wp_dropdown_pages
-            echo '<p class="description">' . esc_html__('Beispiel: Präfix /veranstaltungen/ mit der Seite „Termin“ – Termine stehen dann unter /veranstaltungen/<termin>, die Liste kann auf /veranstaltungen liegen. Echte Unterseiten unter dem Präfix bleiben erreichbar.', 'ausstello') . '</p>';
+            $only = count($detailPages) === 1 ? get_the_title((int) array_key_first($detailPages)) : null;
+            echo self::pageSelect( // phpcs:ignore WordPress.Security.EscapeOutput -- wp_dropdown_pages
+                $o['prefix_mapping'] . '[pageId]',
+                'ausstello-prefix-page',
+                $input['pageId'],
+                /* translators: %s: Titel der einzigen Detail-Seite */
+                $only !== null ? sprintf(__('— automatisch: „%s“ —', 'ausstello'), $only) : __('— automatisch —', 'ausstello'),
+            );
+            echo '<p class="description">';
+            if ($detected !== null) {
+                /* translators: %s: Praefix aus ausstello, z. B. /veranstaltungen/ */
+                echo esc_html(sprintf(__('Leer lassen: Das Präfix kommt automatisch aus ausstello (Detail-Pfad unter „Veröffentlichung → Integration“, zuletzt ermittelt: %s).', 'ausstello'), $detected));
+            } else {
+                echo esc_html__('Leer lassen: Das Präfix kommt automatisch aus ausstello (Detail-Pfad unter „Veröffentlichung → Integration“), sobald dort Termine veröffentlicht sind.', 'ausstello');
+            }
+            echo ' ' . esc_html__('Von Hand nur eintragen, wenn es sich nicht ermitteln lässt – dann muss es 1:1 mit dem Detail-Pfad in ausstello übereinstimmen. Beispiel: Präfix /veranstaltungen/ mit der Seite „Termin“ – Termine stehen dann unter /veranstaltungen/<termin>, die Liste kann auf /veranstaltungen liegen. Echte Unterseiten unter dem Präfix bleiben erreichbar.', 'ausstello') . '</p>';
+            foreach ($check['problems'] as $problem) {
+                if ($problem['field']) {
+                    echo '<p class="ausstello-field-error" style="color:#d63638;font-weight:600">' . esc_html($problem['message']) . '</p>';
+                }
+            }
         });
 
         $extra = $settings->extraPages();
@@ -207,38 +234,80 @@ final class SettingsPage
         echo '</form></div>';
     }
 
-    private function renderStatus(Settings $settings): void
+    /**
+     * Praefix aus ausstello holen und abgleichen (nur mit Backend-Adresse).
+     *
+     * Dazu das Ziel des „zurück“-Links aus einem Termin (Listen-URL in ausstello).
+     *
+     * @return array{reachable: bool|null, problems: list<array{message: string, field: bool}>, backUrl: string|null} reachable null: keine Backend-Adresse
+     */
+    private function check(Settings $settings): array
+    {
+        if ($settings->backendBaseUrl() === '') {
+            return ['reachable' => null, 'problems' => [], 'backUrl' => null];
+        }
+        $reachable = $this->client->json('optionen') !== null;
+        if ($reachable) {
+            $this->prefixSync->sync();
+        }
+        $settings = Settings::fromWordPress();
+        $items = $reachable ? $this->sitemap->items() : [];
+        $registry = PageRegistry::fromOption();
+        $problems = BackendCheck::problems(
+            $items[0]['loc'] ?? null,
+            home_url('/'),
+            $settings->prefixMapping(),
+            $settings->detectedPrefix(),
+            $registry->detailPages(),
+        );
+
+        $backUrl = null;
+        $segment = isset($items[0]) ? basename((string) parse_url($items[0]['loc'], PHP_URL_PATH)) : '';
+        if ($segment !== '') {
+            $detail = $this->client->envelope('termin/' . rawurlencode($segment));
+            if ($detail->available && !$detail->isNotFound()) {
+                $backUrl = BackLink::fromHtml($detail->html);
+                $problems = [...$problems, ...BackendCheck::listProblems($backUrl, home_url('/'), $registry->listPages())];
+            }
+        }
+
+        return ['reachable' => $reachable, 'problems' => $problems, 'backUrl' => $backUrl];
+    }
+
+    /**
+     * @param array{reachable: bool|null, problems: list<array{message: string, field: bool}>, backUrl: string|null} $check
+     */
+    private function renderStatus(Settings $settings, array $check): void
     {
         $base = $settings->backendBaseUrl();
         echo '<h2>' . esc_html__('Verbindung', 'ausstello') . '</h2>';
-        if ($base === '') {
-            echo '<div class="notice notice-warning inline ausstello-notice"><p>' . esc_html__('Noch keine Backend-Adresse eingetragen.', 'ausstello') . '</p></div>';
+        if ($check['reachable'] === null) {
+            echo '<div class="notice notice-error inline ausstello-notice"><p>' . esc_html__('Noch keine Backend-Adresse eingetragen.', 'ausstello') . '</p></div>';
 
             return;
         }
-        $reachable = $this->client->json('optionen') !== null;
         printf(
             '<p>%s <code>%s</code>%s – %s</p>',
             esc_html__('Backend:', 'ausstello'),
             esc_html($base),
             $settings->backendCredentials() !== null ? ' ' . esc_html__('(mit Basic Auth)', 'ausstello') : '',
-            $reachable ? '<strong>' . esc_html__('erreichbar', 'ausstello') . '</strong>' : '<strong class="ausstello-error">' . esc_html__('nicht erreichbar', 'ausstello') . '</strong>',
+            $check['reachable'] ? '<strong>' . esc_html__('erreichbar', 'ausstello') . '</strong>' : '<strong class="ausstello-error">' . esc_html__('nicht erreichbar', 'ausstello') . '</strong>',
         );
-
-        $registry = PageRegistry::fromOption();
-        $mapping = $settings->prefixMapping();
-        $items = $reachable ? $this->sitemap->items() : [];
-        $problem = BackendCheck::problem($items[0]['loc'] ?? null, home_url('/'), $mapping['prefix'] ?? null, array_values($registry->detailPages()));
-        if ($problem !== null) {
-            echo '<div class="notice notice-warning inline ausstello-notice"><p>' . esc_html($problem) . '</p></div>';
+        foreach ($check['problems'] as $problem) {
+            echo '<div class="notice notice-error inline ausstello-notice"><p>' . esc_html($problem['message']) . '</p></div>';
         }
 
-        $listPath = $settings->listPagePath();
-        $detailPaths = array_values($registry->detailPages());
-        $detailPrefix = $mapping['prefix'] ?? (isset($detailPaths[0]) ? rtrim($detailPaths[0], '/') . '/' : null);
-        echo '<p>' . esc_html__('Im ausstello-Backend unter „Veröffentlichung → Integration“ eintragen:', 'ausstello') . '</p><ul class="ul-disc">';
-        printf('<li>%s <code>%s</code></li>', esc_html__('Listen-Adresse:', 'ausstello'), esc_html($listPath !== null ? untrailingslashit(home_url($listPath)) : __('(Listen-Seite wählen)', 'ausstello')));
-        printf('<li>%s <code>%s</code></li>', esc_html__('Detail-Präfix:', 'ausstello'), esc_html($detailPrefix ?? __('(Detail-Seite anlegen oder Präfix eintragen)', 'ausstello')));
+        $detailPages = PageRegistry::fromOption()->detailPages();
+        $input = $settings->prefixMapping();
+        $resolved = DetailPrefix::resolve($input['prefix'], $input['pageId'], $settings->detectedPrefix(), $detailPages);
+        echo '<p>' . esc_html__('Im ausstello-Backend unter „Veröffentlichung → Integration“:', 'ausstello') . '</p><ul class="ul-disc">';
+        printf('<li>%s <code>%s</code></li>', esc_html__('Listen-URL („zurück“-Link):', 'ausstello'), esc_html($check['backUrl'] ?? __('(nicht ermittelt)', 'ausstello')));
+        printf(
+            '<li>%s <code>%s</code>%s</li>',
+            esc_html__('Detail-Präfix:', 'ausstello'),
+            esc_html($resolved['prefix'] ?? __('(noch nicht ermittelt)', 'ausstello')),
+            $resolved['source'] === 'detected' ? ' ' . esc_html__('(aus ausstello übernommen)', 'ausstello') : '',
+        );
         echo '</ul>';
     }
 
@@ -265,13 +334,13 @@ final class SettingsPage
         return Settings::fromWordPress()->isLocked($key) ? get_option(Settings::OPTIONS[$key], '') : null;
     }
 
-    private static function pageSelect(string $name, string $id, int $selected): string
+    private static function pageSelect(string $name, string $id, int $selected, ?string $none = null): string
     {
         return (string) wp_dropdown_pages([
             'name' => $name,
             'id' => $id,
             'selected' => $selected,
-            'show_option_none' => __('— keine —', 'ausstello'),
+            'show_option_none' => $none ?? __('— keine —', 'ausstello'),
             'option_none_value' => '0',
             'echo' => 0,
         ]);

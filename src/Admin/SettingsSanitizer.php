@@ -18,18 +18,15 @@ final class SettingsSanitizer
     private const SEGMENT = '/^(?!\.{1,2}$)[A-Za-z0-9._~-]+$/';
 
     /**
-     * @return array{prefix: string, pageId: int}|null null = keine Zuordnung
+     * Praefix '' = automatisch aus ausstello, Seite 0 = automatisch (die einzige Detailseite).
+     *
+     * @return array{prefix: string, pageId: int}|null null = Praefix mit ungueltigen Zeichen
      */
     public static function prefixMapping(mixed $input): ?array
     {
-        if (!is_array($input)) {
-            return null;
-        }
+        $input = is_array($input) ? $input : [];
         $pageId = self::pageId($input['pageId'] ?? null);
         $prefix = is_string($input['prefix'] ?? null) ? trim(trim($input['prefix']), '/') : '';
-        if ($pageId === 0 || $prefix === '') {
-            return null;
-        }
         $segments = array_values(array_filter(explode('/', $prefix), static fn (string $s): bool => $s !== ''));
         foreach ($segments as $segment) {
             if (preg_match(self::SEGMENT, $segment) !== 1) {
@@ -37,7 +34,7 @@ final class SettingsSanitizer
             }
         }
 
-        return ['prefix' => '/' . implode('/', $segments) . '/', 'pageId' => $pageId];
+        return ['prefix' => $segments === [] ? '' : '/' . implode('/', $segments) . '/', 'pageId' => $pageId];
     }
 
     /**

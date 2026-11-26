@@ -132,6 +132,13 @@ final class PageRegistryTest extends TestCase
         self::assertSame([4, 9], $registry->detailOnlyPages());
     }
 
+    public function test_listPages_withoutTeaserOnlyPages(): void
+    {
+        $this->seed();
+
+        self::assertSame([3 => '/veranstaltungen', 6 => '/klassisch', 8 => '/baukasten'], $this->build(['extra_pages' => [['pageId' => 8, 'type' => 'list']]])->listPages());
+    }
+
     public function test_detailPages(): void
     {
         $this->seed();

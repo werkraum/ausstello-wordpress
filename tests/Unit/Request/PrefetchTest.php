@@ -30,7 +30,7 @@ final class PrefetchTest extends TestCase
         $this->fixture = new Fixture($answers, $settings);
         $this->state = new PageState();
 
-        return new Prefetch($this->fixture->client(), Fixture::scanner(), new ListQueryBuilder(), $this->fixture->settings, $this->state, $this->fixture->log->log());
+        return new Prefetch($this->fixture->client(), Fixture::scanner(), new ListQueryBuilder(), $this->state, $this->fixture->log->log());
     }
 
     /**
@@ -45,22 +45,15 @@ final class PrefetchTest extends TestCase
 
     // --- Detail: Statusentscheidung wie EventController::detailAction ---
 
-    public function test_detailIsFetchedFromTheAddressWithListPageAsBase(): void
+    public function test_detailIsFetchedFromTheAddressWithoutBase(): void
     {
-        $status = $this->prefetch([Fixture::ok(['head' => ['title' => 'Rosen', 'canonical' => 'https://k.example/veranstaltungen/detail/rosen']])], ['list_page_path' => '/veranstaltungen'])
+        $status = $this->prefetch([Fixture::ok(['head' => ['title' => 'Rosen', 'canonical' => 'https://k.example/veranstaltungen/detail/rosen']])])
             ->run(new RequestContext('/veranstaltungen/detail/rosen', [], 'rosen'), self::page(self::DETAIL_PAGE));
 
         self::assertSame(200, $status);
-        self::assertSame(['termin/rosen?base=/veranstaltungen'], $this->fixture->requestedPaths());
+        self::assertSame(['termin/rosen'], $this->fixture->requestedPaths());
         self::assertSame('Rosen', $this->state->headState()->title);
         self::assertNotNull($this->state->detail);
-    }
-
-    public function test_detailWithoutListPageHasNoBase(): void
-    {
-        $this->prefetch([Fixture::ok()])->run(new RequestContext('/d/rosen', [], 'rosen'), self::page(self::DETAIL_PAGE));
-
-        self::assertSame(['termin/rosen'], $this->fixture->requestedPaths());
     }
 
     /**

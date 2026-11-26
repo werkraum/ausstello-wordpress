@@ -11,7 +11,8 @@ use Werkraum\Ausstello\Pages\RegistryHooks;
 /**
  * Registriert die Detail-Regeln und erzeugt die Rewrite-Regeln neu, sobald sich
  * die eigenen Regeln geaendert haben (Signatur in einer Option) - egal ob durch
- * gespeicherte Seiten, die Praefix-Einstellung oder die Aktivierung.
+ * gespeicherte Seiten, die Praefix-Einstellung, ein neu aus ausstello ermitteltes
+ * Praefix (PrefixSync) oder die Aktivierung.
  * flush_rewrite_rules laeuft also nur bei einer Aenderung.
  */
 final class Rewrite
@@ -77,6 +78,10 @@ final class Rewrite
      */
     private static function rules(): array
     {
-        return DetailRoutes::rules(PageRegistry::fromOption()->detailPages(), Settings::fromWordPress()->prefixMapping());
+        $detailPages = PageRegistry::fromOption()->detailPages();
+        $settings = Settings::fromWordPress();
+        $input = $settings->prefixMapping();
+
+        return DetailRoutes::rules($detailPages, DetailPrefix::resolve($input['prefix'], $input['pageId'], $settings->detectedPrefix(), $detailPages)['mapping']);
     }
 }

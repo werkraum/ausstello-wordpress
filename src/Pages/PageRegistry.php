@@ -118,6 +118,23 @@ final class PageRegistry
     }
 
     /**
+     * Seiten mit einer Liste (Ziel des „zurück“-Links).
+     *
+     * @return array<int, string> Seiten-Id => Pfad
+     */
+    public function listPages(): array
+    {
+        $list = [];
+        foreach ($this->pages as $id => $page) {
+            if ($page['list']) {
+                $list[$id] = $page['path'];
+            }
+        }
+
+        return $list;
+    }
+
+    /**
      * Detailseiten ohne Liste oder Teaser: ohne Termin ein 404 (Prefetch), also
      * nicht in die Sitemaps von WordPress, Yoast und Rank Math.
      *

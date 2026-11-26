@@ -16,6 +16,7 @@ use Werkraum\Ausstello\Client\Log;
 use Werkraum\Ausstello\Client\TransientCache;
 use Werkraum\Ausstello\Client\WpHttpFetcher;
 use Werkraum\Ausstello\Config\Settings;
+use Werkraum\Ausstello\Routing\PrefixSync;
 use Werkraum\Ausstello\Routing\Rewrite;
 
 const AUSSTELLO_SEED_META = '_ausstello_seed';
@@ -105,8 +106,8 @@ $builderDetail = $seedPage('Baukasten-Termin', 'baukasten-termin', $builderNote,
 
 update_option('show_on_front', 'page');
 update_option('page_on_front', $start);
-update_option(Settings::OPTIONS['list_page'], $list);
-update_option(Settings::OPTIONS['prefix_mapping'], ['prefix' => '/veranstaltungen/', 'pageId' => $detail]);
+// Praefix automatisch aus ausstello (Sitemap), die Seite von Hand: es gibt zwei Detailseiten
+update_option(Settings::OPTIONS['prefix_mapping'], ['prefix' => '', 'pageId' => $detail]);
 update_option(Settings::OPTIONS['extra_pages'], [
     ['pageId' => $builderList, 'type' => 'list'],
     ['pageId' => $builderDetail, 'type' => 'detail'],
@@ -114,5 +115,9 @@ update_option(Settings::OPTIONS['extra_pages'], [
 
 // Registry neu; die Rewrite-Regeln erzeugt der naechste Aufruf (ddev seed: wp rewrite flush)
 Rewrite::activate();
+do_action(PrefixSync::CRON);
+if (Settings::fromWordPress()->detectedPrefix() === null) {
+    WP_CLI::warning('Detail-Praefix nicht aus ausstello ermittelt (Backend erreichbar, Termine veroeffentlicht?).');
+}
 
 WP_CLI::success(sprintf('Testseiten angelegt (Nebenkategorie "%s", Id %d).', AUSSTELLO_SEED_CATEGORY, $category));

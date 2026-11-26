@@ -78,7 +78,7 @@ Die rein logischen Klassen (Client, Anfrage, `HeadRules`, `HeadTags`, `Canonical
 | Backend-Adresse | leer | nur Host und Port zählen, immer `https://`; optional Basic Auth als `https://user:passwort@host` (Sonderzeichen URL-kodiert) |
 | Zeitlimit (s) | 3 | ≤ 0 → 3 |
 | Max. Cache-Lebensdauer (s) | 300 | 0 = kein Frisch-Cache |
-| Listen-Seite | keine | Pfad geht als `base` an Detail-Abrufe (Zurück-Link), wie TYPO3 `listPid` |
+| ~~Listen-Seite~~ | keine | Entfernt (Feedback nach 0.0.3): Der Zurück-Link nimmt den Browserverlauf, sonst die Listen-URL aus ausstello. Die Einstellung doppelte diese nur und konnte ihr widersprechen. Detail-Abrufe gehen ohne `base`; die Einstellungsseite meldet rot, wenn die Listen-URL fehlt oder auf keine Seite mit ausstello-Liste führt (`Admin\BackendCheck::listProblems`). |
 | Detail-Präfix → Detail-Seite | keins | Abschnitt 4 |
 | Weitere ausstello-Seiten | keine | Seiten, deren Inhalt der Scanner nicht sieht (Seitenbaukästen), je Seite mit Art „Liste“ oder „Detail-Seite“; Abschnitt 4 und 5 |
 
@@ -110,7 +110,9 @@ Einstellung „Detail-Präfix → Detail-Seite“, z. B. `/veranstaltungen/` →
 
 - **Echte Seiten gewinnen:** Gibt es unter dem Präfix eine echte Seite (`/veranstaltungen/anfahrt`), zeigt WordPress diese Seite, nicht einen Termin „anfahrt“.
 - Die eigene Adresse der Detailseite ohne Segment ist ein 404 (wie TYPO3: Detail ohne Termin). Sie fehlt deshalb in der WordPress-Sitemap (Kern, Yoast, Rank Math – jeweilige Ausschluss-Möglichkeit, in der Umsetzung prüfen).
-- **Abgleich:** Das Plugin vergleicht Präfix bzw. Pfade der Detailseiten mit den Detail-Links aus dem Backend (Canonical eines Detail-Envelopes oder Sitemap) und zeigt im Admin einen Hinweis, wenn sie nicht zusammenpassen.
+- **Präfix aus ausstello (Feedback nach 0.0.3):** Das Präfix muss 1:1 mit dem Detail-Pfad im Backend („Veröffentlichung → Integration“) übereinstimmen; doppelt gepflegt war das die häufigste Fehlerquelle. Deshalb liest das Plugin es aus der ersten Termin-Adresse der Backend-Sitemap ab (`Routing\DetailPrefix::detect`, alles vor dem letzten Segment, relativ zur Adresse der Website) und speichert es in `ausstello_detected_prefix` (`Routing\PrefixSync`: beim Aufruf der Einstellungen und per WP-Cron zweimal am Tag). Ohne Termine, bei fremder Domain oder ohne Backend bleibt der letzte Wert. Kein neuer Backend-Endpunkt: Das Plugin wird oft eingerichtet, bevor das Backend fertig ist, und soll mit jedem Backend-Stand laufen.
+- **Eingabe:** Das Feld „Detail-Präfix“ bleibt für den Fall, dass sich nichts ermitteln lässt; leer = automatisch, von Hand eingetragen geht vor. Detail-Seite: gewählt, sonst die einzige Detailseite. Ist das Präfix selbst der Pfad einer Detailseite, braucht es keine eigene Regel (`DetailPrefix::resolve`).
+- **Abgleich:** Die Einstellungsseite meldet rot, oben und am Feld (`Admin\BackendCheck::problems`): Termin-Adressen auf einer anderen Domain; Präfix weder ermittelt noch eingetragen; von Hand eingetragenes Präfix weicht von ausstello ab; keine oder keine gewählte Detail-Seite; Präfix `/` (Termine direkt unter der Domain, nicht unterstützt).
 
 ### Schrägstrich am Ende (Entscheidung 6)
 
@@ -131,7 +133,7 @@ Für ausstello-Seiten (gefunden oder unter „Weitere ausstello-Seiten“) und f
 Problem (Auftrag 5.1): Blöcke rendern in `the_content`, also **nach** `wp_head` und Statuscode. Deshalb:
 
 1. **Action `wp`, Priorität 20** (nach der Schrägstrich-Regel auf `wp` 19; nicht erst `template_redirect`, weil Rank Math auf `wp` 25 Titel und Canonical festlegt). Was auf der Seite steht, kommt aus zwei Quellen:
-   - **Die Adresse (Detail):** Hat die Rewrite-Regel ein Segment geliefert (Query-Var `ausstello_termin`), ist das ein Detail-Aufruf – unabhängig davon, womit die Seite gebaut ist. Der Detail-Envelope hängt nur vom Segment und der globalen Listen-Seite ab (der Block hat keine Einstellungen), also wird er hier immer geholt.
+   - **Die Adresse (Detail):** Hat die Rewrite-Regel ein Segment geliefert (Query-Var `ausstello_termin`), ist das ein Detail-Aufruf – unabhängig davon, womit die Seite gebaut ist. Der Detail-Envelope hängt nur vom Segment ab (der Block hat keine Einstellungen), also wird er hier immer geholt.
    - **Der Inhalt (Liste, Teaser):** `PageScanner` sucht in `post_content` – `parse_blocks()` rekursiv inkl. wiederverwendbarer Blöcke (`core/block`) und Muster, Shortcodes per Regex. Für jedes Element baut `ListQueryBuilder` die Anfrage und `EnvelopeClient` holt den Envelope.
    `PageState` merkt sich jeden Envelope unter einem Schlüssel aus Elementtyp und Anfrage.
 2. **Status festlegen** (Reihenfolge wie `EventController::detailAction`), gilt für jeden Detail-Aufruf, auch in Seitenbaukästen:
@@ -198,7 +200,7 @@ Kategorie „ausstello“, serverseitig gerendert (`render_callback`), Einstellu
 
 **Vorauswahl** je Art (Orte, Tags, Hauptkategorien, Nebenkategorien): Mehrfachauswahl „nur diese“, Schalter „alle müssen zutreffen“, Mehrfachauswahl „ausschließen“. Werte über den REST-Endpunkt `ausstello/v1/optionen` (serverseitig von `/optionen`, gecacht, nur für Nutzer mit `edit_posts`). Orte mit `areaOf` eingerückt unter ihrem Bereich.
 
-Teaser ignoriert Besucherparameter vollständig (nur Vorauswahl, Seite 1). Liste schickt `base` = aktueller Pfad (ohne Schrägstrich) mit – wie TYPO3 ohne `listPid`; auf der Listen-Seite aus den Backend-Einstellungen ist das derselbe Pfad.
+Teaser ignoriert Besucherparameter vollständig (nur Vorauswahl, Seite 1). Liste schickt `base` = aktueller Pfad (ohne Schrägstrich) mit – wie TYPO3 ohne `listPid`.
 
 Editor-JavaScript mit `@wordpress/scripts`; der Build (`build/`) wird nicht eingecheckt, sondern in der Testinstanz und im Release-Workflow erzeugt.
 

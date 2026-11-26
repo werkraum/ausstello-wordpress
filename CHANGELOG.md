@@ -5,6 +5,14 @@
 - Block-Editor: Die ausstello-Einstellungen von Liste und Teaser-Liste stehen oben in der
   Seitenleiste und bleiben beisammen. Panels, die Themes oder Plugins an jeden Block hängen,
   erscheinen darunter statt darüber oder zwischen der Darstellung und der Vorauswahl.
+- Einstellungen: Das Detail-Präfix kommt automatisch aus ausstello (aus den Termin-Adressen der
+  Sitemap, beim Aufruf der Einstellungen und zweimal am Tag). Das Feld bleibt für den Fall, dass
+  sich nichts ermitteln lässt; die Detail-Seite gilt automatisch, wenn es nur eine gibt. Rote
+  Meldungen oben und am Feld, wenn das Präfix nicht ermittelbar ist, ein von Hand eingetragenes
+  nicht 1:1 zu ausstello passt, die Domain nicht stimmt oder die Detail-Seite fehlt.
+- Einstellungen: „Listen-Seite“ entfällt. Der „zurück“-Link im Termin nimmt den Browserverlauf
+  und sonst die Listen-URL aus ausstello („Veröffentlichung → Integration“). Die Einstellungsseite
+  zeigt diese Adresse und meldet rot, wenn sie fehlt oder auf keine Seite mit ausstello-Liste führt.
 
 ## 0.0.3
 

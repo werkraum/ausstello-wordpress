@@ -4,8 +4,9 @@ import {expect, test, type Page} from '@playwright/test';
 import {login} from './helpers';
 
 // Admin (Plan Task 15): Einstellungen mit Basic-Auth-Passwort, Cache leeren,
-// Shortcode-Generator mit Verlauf, Rechte. Aendert nichts, was andere Specs
-// brauchen (Praefix, Seiten); Backend-Adresse und Verlauf werden zurueckgesetzt.
+// Shortcode-Generator mit Verlauf, Rechte, Abgleich des Detail-Praefixes. Aendert
+// nichts, was andere Specs brauchen; Praefix, Backend-Adresse und Verlauf werden
+// zurueckgesetzt.
 
 const PLUGIN_DIR = path.resolve(__dirname, '../../..');
 const wp = (...args: string[]): string => execFileSync('ddev', ['wp', ...args], {cwd: PLUGIN_DIR, stdio: 'pipe'}).toString().trim();
@@ -40,11 +41,43 @@ test('Einstellungen: eigener Menuepunkt, Verbindung, Werte fuer die Integration'
     await expect(page.locator('h1')).toHaveText('ausstello Einstellungen');
     await expect(page.getByText('erreichbar', {exact: true})).toBeVisible();
     // Backend-Ziel passt (ddev console backend:integration:target ...): kein Abgleich-Hinweis
-    await expect(page.locator('.ausstello-notice.notice-warning')).toHaveCount(0);
-    await expect(page.locator('code', {hasText: `${baseURL}/veranstaltungen`}).first()).toBeVisible();
-    await expect(page.locator('code', {hasText: /^\/veranstaltungen\/$/})).toBeVisible();
+    await expect(page.locator('.ausstello-notice.notice-error')).toHaveCount(0);
+    await expect(page.locator('.ausstello-field-error')).toHaveCount(0);
+    // Listen-URL aus ausstello (Ziel von „zurück“), keine eigene Listen-Seite mehr
+    await expect(page.locator('li', {hasText: 'Listen-URL'}).locator('code')).toHaveText(`${baseURL}/veranstaltungen`);
+    await expect(page.locator('#ausstello-list-page')).toHaveCount(0);
+    // Praefix aus ausstello uebernommen (seed: Feld leer, Seite gewaehlt)
+    await expect(page.locator('li', {has: page.locator('code', {hasText: /^\/veranstaltungen\/$/})})).toContainText('aus ausstello übernommen');
+    await expect(page.locator('#ausstello-prefix')).toHaveValue('');
+    await expect(page.locator('#ausstello-prefix')).toHaveAttribute('placeholder', 'automatisch: /veranstaltungen/');
     // nichts unter Einstellungen oder Werkzeuge
     await expect(page.locator('#menu-settings a[href*="ausstello"], #menu-tools a[href*="ausstello"]')).toHaveCount(0);
+});
+
+test('Einstellungen: Detail-Praefix von Hand, das nicht zu ausstello passt, ist rot', async ({page}) => {
+    const option = 'ausstello_prefix_mapping';
+    const before = wp('option', 'get', option, '--format=json');
+    try {
+        await loginAdmin(page);
+        await page.goto('/wp-admin/admin.php?page=ausstello-einstellungen');
+        await page.locator('#ausstello-prefix').fill('/termine/');
+        await page.locator('#submit').click();
+        await expect(page.locator('#ausstello-prefix')).toHaveValue('/termine/');
+
+        const top = page.locator('.ausstello-notice.notice-error');
+        await expect(top).toHaveCount(1);
+        await expect(top).toContainText('ausstello erzeugt Termin-Adressen unter /veranstaltungen/');
+        await expect(top).toContainText('1:1');
+        await expect(page.locator('.ausstello-field-error')).toHaveText(await top.innerText());
+
+        // Feld leeren: wieder automatisch, keine Meldung
+        await page.locator('#ausstello-prefix').fill('');
+        await page.locator('#submit').click();
+        await expect(page.locator('.ausstello-notice.notice-error')).toHaveCount(0);
+        await expect(page.locator('.ausstello-field-error')).toHaveCount(0);
+    } finally {
+        wp('option', 'update', option, before, '--format=json');
+    }
 });
 
 test('Einstellungen: Passwort maskiert, leeres Feld behaelt es', async ({page}) => {

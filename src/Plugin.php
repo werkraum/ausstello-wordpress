@@ -36,6 +36,7 @@ use Werkraum\Ausstello\Routing\RealPageWins;
 use Werkraum\Ausstello\Routing\DetailRoutes;
 use Werkraum\Ausstello\Routing\Rewrite;
 use Werkraum\Ausstello\Routing\SlashPolicy;
+use Werkraum\Ausstello\Routing\PrefixSync;
 use Werkraum\Ausstello\Sitemap\SitemapSource;
 use Werkraum\Ausstello\Sitemap\Sitemaps;
 use Werkraum\Ausstello\Update\Updater;
@@ -88,7 +89,7 @@ final class Plugin
         $assets = new Assets();
         $builder = new ListQueryBuilder();
 
-        (new PrefetchHooks(new Prefetch($client, PageScanner::forWordPress(), $builder, $settings, $state, $log), $state, $assets))->register();
+        (new PrefetchHooks(new Prefetch($client, PageScanner::forWordPress(), $builder, $state, $log), $state, $assets))->register();
         (new CoreHead($state))->register();
         (new YoastHead($state))->register();
         (new RankMathHead($state))->register();
@@ -114,6 +115,8 @@ final class Plugin
         $options->register();
         $sitemap = new SitemapSource($client);
         (new Sitemaps($sitemap))->register();
+        $prefixSync = new PrefixSync($sitemap);
+        $prefixSync->register();
         (new Updater(AUSSTELLO_FILE))->register();
 
         if (is_admin()) {
@@ -121,7 +124,7 @@ final class Plugin
             (new AdminActions(static function () use ($cache): void {
                 $cache->flush();
             }))->register();
-            $settingsPage = new SettingsPage($client, $sitemap);
+            $settingsPage = new SettingsPage($client, $sitemap, $prefixSync);
             $settingsPage->register();
             (new Menu($settingsPage, new ShortcodePage($options)))->register();
         }

@@ -47,6 +47,18 @@ test('Praefix-Adresse zeigt den Termin', async ({page}) => {
     await expect(page.locator('h1.ausstello-detail-title')).toHaveCount(1);
 });
 
+test('Direkt aufgerufener Termin: zurueck fuehrt auf die Listen-URL aus ausstello', async ({page, browser, baseURL}) => {
+    const url = await detailUrl(page);
+    // neuer Tab ohne Verlauf, wie aus einer Suchmaschine
+    const direct = await browser.newPage();
+    await direct.goto(url);
+    const back = direct.locator('a.ausstello-back').first();
+    // Nur das Ziel: Ein Klick nimmt den Browserverlauf, sobald es einen gibt (ein neuer
+    // Playwright-Tab hat about:blank darin)
+    await expect(back).toHaveAttribute('href', `${baseURL}/veranstaltungen`);
+    await direct.close();
+});
+
 test('Echte Unterseite unter dem Praefix gewinnt', async ({page}) => {
     const response = await page.goto('/veranstaltungen/anfahrt');
     expect(response?.status()).toBe(200);
