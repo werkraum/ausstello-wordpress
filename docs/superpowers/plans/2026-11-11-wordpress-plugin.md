@@ -90,7 +90,7 @@ services:
 
 ### Task 3: Spike – WordPress-Mechanik vorab klären
 
-Wie TYPO3 Task 4: bevor darauf aufgebaut wird, in der Testinstanz von Hand belegen. Ergebnis in `docs/spike-wordpress-mechanik.md`; weichen Ergebnisse von der Spec ab, **anhalten und mit Kaith besprechen**.
+Wie TYPO3 Task 4: bevor darauf aufgebaut wird, in der Testinstanz von Hand belegen. Ergebnis in `docs/spike-wordpress-mechanik.md`; weichen Ergebnisse von der Spec ab, **anhalten und mit dem Maintainer des Plugins besprechen**.
 
 - [ ] **Step 1: Script Modules mit externer URL.** Mu-Plugin, das `wp_enqueue_script_module('ausstello-test', 'https://ausstello.de.ddev.site/output/assets/<aktuelle Datei>.js', [], null)` aufruft: Landet `<script type="module" src="…">` ohne `?ver=`? In WP 6.5 und aktuell? Und wenn erst während `the_content` eingereiht (Rückfall Baukasten) – wird es im Footer ausgegeben?
 - [ ] **Step 2: Späte Styles.** `wp_enqueue_style` während `the_content`: landet das `<link>` im Footer (`print_late_styles`)? `wp_add_inline_style` daran ebenso?

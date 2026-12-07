@@ -24,8 +24,8 @@ Erfolg heißt: Die Browser-Tests der TYPO3-Extension (`seo.spec.ts`, `flow.spec.
 | # | Frage | Entscheidung | Grund |
 |---|---|---|---|
 | 1a | Repo | `landesgartenschau/ausstello-wordpress`, Submodul `integrations/wordpress` | wie TYPO3 |
-| 1b | Vertrieb | Öffentlicher Mirror `github.com/werkraum/ausstello-wordpress`, Releases als GitHub-Release mit ZIP, Updates im WordPress-Admin über **Plugin Update Checker**. Kein wordpress.org. | Wie TYPO3/Next.js (privates GitLab, öffentlicher GitHub-Mirror). Plugin ist ohne Vertrag nutzlos; kein Review, eigener Release-Takt (Daniel, 11.11.). |
-| 2 | Blöcke | Drei Blöcke: **ausstello Liste**, **ausstello Teaser Liste**, **ausstello Detail-Seite**; dazu je ein Shortcode und ein Shortcode-Generator im Admin. Kein „Alles in einem“. | Entscheidung mit Daniel. „Alles in einem“ entsteht über die Präfix-Einstellung (Abschnitt 4). |
+| 1b | Vertrieb | Öffentlicher Mirror `github.com/werkraum/ausstello-wordpress`, Releases als GitHub-Release mit ZIP, Updates im WordPress-Admin über **Plugin Update Checker**. Kein wordpress.org. | Wie TYPO3/Next.js (privates GitLab, öffentlicher GitHub-Mirror). Plugin ist ohne Vertrag nutzlos; kein Review, eigener Release-Takt (Entscheidung 11.11.). |
+| 2 | Blöcke | Drei Blöcke: **ausstello Liste**, **ausstello Teaser Liste**, **ausstello Detail-Seite**; dazu je ein Shortcode und ein Shortcode-Generator im Admin. Kein „Alles in einem“. | Entschieden. „Alles in einem“ entsteht über die Präfix-Einstellung (Abschnitt 4). |
 | 3 | SEO-Plugins | WordPress-Kern ohne SEO-Plugin, **Yoast SEO**, **Rank Math** | verbreitetste Plugins bei Kunden |
 | 4 | 404 | 404-Template des Themes (HTTP 404). Backend weg auf einer Detailadresse: normale Seite mit Hinweis statt Block, HTTP 503 + `Retry-After` | wie TYPO3 (Fehlerseite der Site); WordPress hat kein 503-Template |
 | 5 | ausstello-Seiten erkennen | Automatisch beim Speichern (Blöcke/Shortcodes im Inhalt), zusätzlich Einstellung „Weitere ausstello-Seiten“ (je Seite: Liste oder Detail-Seite) | wie TYPO3 (`DatabaseDetailPlugins`, Rückfall `limitToPages`) |
@@ -34,14 +34,14 @@ Erfolg heißt: Die Browser-Tests der TYPO3-Extension (`seo.spec.ts`, `flow.spec.
 | – | Wortwahl | Ausgabe zeigt **Termine** (ein Vorkommen), nicht Veranstaltungen; Texte deutsch, Textdomain `ausstello` | Begriffe des Backends (Handbuch, Glossar im Auftrag) |
 | – | Ausschluss-Vorauswahl | Ja, in Blöcken, Shortcodes und Generator | Backend kann es, Kunde braucht es |
 | – | Basic Auth | Zugangsdaten in der Backend-Adresse wie TYPO3 (`https://user:passwort@host`) | z. B. Staging-Backends hinter Passwort |
-| – | Ablage Spec/Plan | im Plugin-Repo | eigener Maintainer, keine Backend-Änderung; mit Lukas abgestimmt |
+| – | Ablage Spec/Plan | im Plugin-Repo | eigener Maintainer, keine Backend-Änderung; mit dem Backend abgestimmt |
 | – | Editoren und Seitenbaukästen | Gutenberg und Shortcodes im Seiteninhalt voll; Seitenbaukästen (Elementor u. a.) über Shortcode, **ohne baukastenspezifischen Code**: Detail-SEO vollständig über die Adresse, Liste mit Regeln aus der Adresse, Seiten unter „Weitere ausstello-Seiten“ eintragen. Neue Kunden: Prüfliste vor dem Livegang. | SEO ist Verkaufsargument; Code, der einen Baukasten kennt, bricht mit dessen Updates (Abschnitt 5) |
 | – | Shortcode-Attribute | Vertragsnamen (`per_page`, `tags`, `exclude_tags` …) | Redakteure nutzen den Generator mit deutschen Feldern, niemand tippt sie |
 | – | Schreibweise | „ausstello“ klein, auch in den Blocknamen | wie Backend und TYPO3 |
 | – | CI | `.gitlab-ci.yml` im Plugin-Repo: PHPUnit auf PHP 8.2 und 8.4, PHPStan; E2E lokal in DDEV vor jedem Release | Backend-CI sähe nur den Submodul-Zeiger, nicht die Branches und MRs des Plugins; Next.js liegt im Backend-Repo, das Plugin nicht |
 | – | Präfix-Zuordnung | Einstellung „Detail-Präfix → Detail-Seite“ (global) | `/veranstaltungen/<titel>` ohne „Alles in einem“ |
 | – | Generator-Verlauf | Für alle Redakteure gemeinsam; benannte Einträge bleiben, unbenannte rotieren | Verlauf und Favoriten in einer Liste |
-| – | Canonical bei `noindex` (Spike, 11.11.) | Ohne SEO-Plugin `noindex` **und** Canonical wie TYPO3; mit Yoast/Rank Math nur `noindex`, kein eigener Canonical | Beide Plugins unterdrücken den Canonical auf `noindex`-Seiten bewusst (Google rät von der Kombination ab); `noindex` hält die Filterseiten in jedem Fall aus dem Index. Nicht gegen das SEO-Plugin arbeiten (Kaith, 11.11.) |
+| – | Canonical bei `noindex` (Spike, 11.11.) | Ohne SEO-Plugin `noindex` **und** Canonical wie TYPO3; mit Yoast/Rank Math nur `noindex`, kein eigener Canonical | Beide Plugins unterdrücken den Canonical auf `noindex`-Seiten bewusst (Google rät von der Kombination ab); `noindex` hält die Filterseiten in jedem Fall aus dem Index. Nicht gegen das SEO-Plugin arbeiten (11.11.) |
 
 ## 1. Vertrag (Kurzfassung)
 
@@ -162,7 +162,7 @@ Grundsatz: **Das Plugin kennt keinen Seitenbaukasten.** Es verlässt sich nur au
 | Assets | im `<head>` | am Seitenende (Punkt 6) |
 | Teaser | vollständig (hat keinen Kopf) | vollständig |
 
-Kein baukastenspezifischer Code, auch nicht auf Kundenwunsch – stattdessen eine **Prüfliste vor dem Livegang** in der README: Detail-Adresse hat Termintitel, Canonical auf die Termin-Adresse des Backends (ein Termin, eine Hauptadresse) und JSON-LD; unbekannter Termin ist 404; `?filter[query]=a` auf der Liste ist `noindex`; `?page=2` ohne Weiterleitung; Seiten unter „Weitere ausstello-Seiten“ eingetragen. Greyd ist kein Seitenbaukasten: es nutzt den nativen Block-Editor, dort gelten die Blöcke wie überall (Kaith, 11.11.).
+Kein baukastenspezifischer Code, auch nicht auf Kundenwunsch – stattdessen eine **Prüfliste vor dem Livegang** in der README: Detail-Adresse hat Termintitel, Canonical auf die Termin-Adresse des Backends (ein Termin, eine Hauptadresse) und JSON-LD; unbekannter Termin ist 404; `?filter[query]=a` auf der Liste ist `noindex`; `?page=2` ohne Weiterleitung; Seiten unter „Weitere ausstello-Seiten“ eingetragen. Greyd ist kein Seitenbaukasten: es nutzt den nativen Block-Editor, dort gelten die Blöcke wie überall (11.11.).
 
 ## 6. Kopf
 
@@ -252,7 +252,7 @@ Admin-Seite „ausstello → Shortcodes“ (für Nutzer mit `edit_pages`):
 
 ### Testinstanz (`integrations/wordpress/.ddev`, `.instance`)
 
-- DDEV-Projekt `ausstello-wp-plugin`, Typ `wordpress`, Docroot `.instance/public`, PHP 8.3, MariaDB 10.11, Node 22 (Node 20 ist seit April 2026 ohne Support; `@wordpress/scripts` ab 36.1 verlangt 22, Kaith 11.11.).
+- DDEV-Projekt `ausstello-wp-plugin`, Typ `wordpress`, Docroot `.instance/public`, PHP 8.3, MariaDB 10.11, Node 22 (Node 20 ist seit April 2026 ohne Support; `@wordpress/scripts` ab 36.1 verlangt 22, Entscheidung 11.11.).
 - `docker-compose.ausstello.yaml` wie Next.js: `external_links` und Backend-Adresse über `AUSSTELLO_BACKEND_HOST` (Vorgabe `ausstello.de.ddev.site`), damit `bin/worktree` sie umbiegen kann.
 - `post-start` → `.ddev/commands/web/setup` (idempotent, `-f` erzwingt): WP-CLI installiert WordPress (Login `werkraum` / `Werkraum123!` wie TYPO3), verlinkt und aktiviert das Plugin, Permalinks „Beitragsname“ (`/%postname%/` – bewusst mit Schrägstrich, damit Entscheidung 6 getestet wird), Backend-Adresse, Zeitlimit 3, Cache 60, baut Editor-JS.
 - `ddev seed` legt die Seiten an (nach TYPO3 `SeedCommand`, ohne „Alles in einem“):
