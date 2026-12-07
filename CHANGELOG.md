@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.1.0
 
 - Block-Editor: Die ausstello-Einstellungen von Liste und Teaser-Liste stehen oben in der
   Seitenleiste und bleiben beisammen. Panels, die Themes oder Plugins an jeden Block hängen,
