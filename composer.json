@@ -6,6 +6,11 @@
     "license": "GPL-2.0-or-later",
     "authors": [
         {
+            "name": "artismedia GmbH",
+            "homepage": "https://artismedia.de",
+            "role": "Company"
+        },
+        {
             "name": "werkraum Digitalmanufaktur GmbH",
             "email": "info@werkraum.net",
             "homepage": "https://werkraum.net",
