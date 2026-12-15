@@ -118,33 +118,22 @@ final class SettingsTest extends TestCase
 
     // --- Seiten-Einstellungen ---
 
-    public function test_prefixMapping_isNormalized(): void
+    /**
+     * @return iterable<string, array{mixed, int}>
+     */
+    public static function detailPageOptions(): iterable
     {
-        $settings = new Settings(['prefix_mapping' => ['prefix' => 'veranstaltungen', 'pageId' => '12']]);
-
-        self::assertSame(['prefix' => '/veranstaltungen/', 'pageId' => 12], $settings->prefixMapping());
+        yield 'fehlt' => [null, 0];
+        yield 'kein Array' => ['veranstaltungen', 0];
+        yield 'Seite' => [['pageId' => '12'], 12];
+        yield 'altes Praefix wird ignoriert' => [['prefix' => '/termine/', 'pageId' => 12], 12];
+        yield 'nur altes Praefix' => [['prefix' => '/termine/'], 0];
     }
 
-    /**
-     * @return iterable<string, array{mixed, array{prefix: string, pageId: int}}>
-     */
-    public static function partialPrefixMappings(): iterable
+    #[DataProvider('detailPageOptions')]
+    public function test_detailPageId(mixed $value, int $expected): void
     {
-        yield 'fehlt' => [null, ['prefix' => '', 'pageId' => 0]];
-        yield 'kein Array' => ['veranstaltungen', ['prefix' => '', 'pageId' => 0]];
-        yield 'ohne Seite' => [['prefix' => '/veranstaltungen/'], ['prefix' => '/veranstaltungen/', 'pageId' => 0]];
-        yield 'Seite 0' => [['prefix' => '/veranstaltungen/', 'pageId' => 0], ['prefix' => '/veranstaltungen/', 'pageId' => 0]];
-        yield 'nur Schraegstrich' => [['prefix' => '/', 'pageId' => 12], ['prefix' => '', 'pageId' => 12]];
-        yield 'leer' => [['prefix' => '', 'pageId' => 12], ['prefix' => '', 'pageId' => 12]];
-    }
-
-    /**
-     * @param array{prefix: string, pageId: int} $expected
-     */
-    #[DataProvider('partialPrefixMappings')]
-    public function test_prefixMapping_emptyPartsMeanAutomatic(mixed $value, array $expected): void
-    {
-        self::assertSame($expected, (new Settings(['prefix_mapping' => $value]))->prefixMapping());
+        self::assertSame($expected, (new Settings(['prefix_mapping' => $value]))->detailPageId());
     }
 
     public function test_detectedPrefix(): void
@@ -212,7 +201,7 @@ final class SettingsTest extends TestCase
         $settings = Settings::fromWordPress();
 
         self::assertSame('https://b.example', $settings->backendBaseUrl());
-        self::assertSame(['prefix' => '/veranstaltungen/', 'pageId' => 13], $settings->prefixMapping());
+        self::assertSame(13, $settings->detailPageId());
         self::assertSame([['pageId' => 14, 'type' => 'list']], $settings->extraPages());
         self::assertFalse($settings->isLocked('backend_url'));
     }

@@ -39,7 +39,7 @@ Erfolg heißt: Die Browser-Tests der TYPO3-Extension (`seo.spec.ts`, `flow.spec.
 | – | Shortcode-Attribute | Vertragsnamen (`per_page`, `tags`, `exclude_tags` …) | Redakteure nutzen den Generator mit deutschen Feldern, niemand tippt sie |
 | – | Schreibweise | „ausstello“ klein, auch in den Blocknamen | wie Backend und TYPO3 |
 | – | CI | `.gitlab-ci.yml` im Plugin-Repo: PHPUnit auf PHP 8.2 und 8.4, PHPStan; E2E lokal in DDEV vor jedem Release | Backend-CI sähe nur den Submodul-Zeiger, nicht die Branches und MRs des Plugins; Next.js liegt im Backend-Repo, das Plugin nicht |
-| – | Präfix-Zuordnung | Einstellung „Detail-Präfix → Detail-Seite“ (global) | `/veranstaltungen/<titel>` ohne „Alles in einem“ |
+| – | Präfix-Zuordnung | Präfix aus ausstello → „Seite mit Detail-Block“ (global; bis 0.1.0 von Hand einstellbar) | `/veranstaltungen/<titel>` ohne „Alles in einem“ |
 | – | Generator-Verlauf | Für alle Redakteure gemeinsam; benannte Einträge bleiben, unbenannte rotieren | Verlauf und Favoriten in einer Liste |
 | – | Canonical bei `noindex` (Spike, 11.11.) | Ohne SEO-Plugin `noindex` **und** Canonical wie TYPO3; mit Yoast/Rank Math nur `noindex`, kein eigener Canonical | Beide Plugins unterdrücken den Canonical auf `noindex`-Seiten bewusst (Google rät von der Kombination ab); `noindex` hält die Filterseiten in jedem Fall aus dem Index. Nicht gegen das SEO-Plugin arbeiten (11.11.) |
 
@@ -75,12 +75,13 @@ Die rein logischen Klassen (Client, Anfrage, `HeadRules`, `HeadTags`, `Canonical
 
 | Einstellung | Vorgabe | Regel (wie TYPO3 `ExtensionSettings`) |
 |---|---|---|
-| Backend-Adresse | leer | nur Host und Port zählen, immer `https://`; optional Basic Auth als `https://user:passwort@host` (Sonderzeichen URL-kodiert) |
+| Backend-Adresse | leer | nur Host und Port zählen, immer `https://`; optional Basic Auth, gespeichert als `https://user:passwort@host` (Sonderzeichen URL-kodiert). Formular: Adresse ohne Zugangsdaten, Benutzer und Passwort erst nach dem Haken „zusätzlich mit Benutzer und Passwort geschützt“ (Feedback nach 0.1.0: wer die Felder sieht, sucht ein Passwort, das er nicht braucht); Haken weg löscht sie, Zugangsdaten direkt in der Adresse gelten weiter (`Admin\BackendUrlField::fromForm`) |
 | Zeitlimit (s) | 3 | ≤ 0 → 3 |
 | Max. Cache-Lebensdauer (s) | 300 | 0 = kein Frisch-Cache |
 | ~~Listen-Seite~~ | keine | Entfernt (Feedback nach 0.0.3): Der Zurück-Link nimmt den Browserverlauf, sonst die Listen-URL aus ausstello. Die Einstellung doppelte diese nur und konnte ihr widersprechen. Detail-Abrufe gehen ohne `base`; die Einstellungsseite meldet rot, wenn die Listen-URL fehlt oder auf keine Seite mit ausstello-Liste führt (`Admin\BackendCheck::listProblems`). |
-| Detail-Präfix → Detail-Seite | keins | Abschnitt 4 |
-| Weitere ausstello-Seiten | keine | Seiten, deren Inhalt der Scanner nicht sieht (Seitenbaukästen), je Seite mit Art „Liste“ oder „Detail-Seite“; Abschnitt 4 und 5 |
+| Seite mit Detail-Block | automatisch | Auswahl nur unter Seiten mit Detail-Block, genau eine gilt automatisch; eigene Zeile mit Erklärung für Nicht-Fachleute (Feedback nach 0.1.0). Abschnitt 4 |
+| ~~Detail-Präfix~~ | – | Entfernt nach 0.1.0: kommt nur aus ausstello, wird angezeigt; Abschnitt 4 |
+| Weitere ausstello-Seiten | keine | Seiten, deren Inhalt der Scanner nicht sieht (Seitenbaukästen mit eigenem Speicherformat wie Elementor, Bricks, Oxygen; Theme-Vorlagen), je Seite mit Art „Liste“ oder „Detail-Seite“. Baukästen, die Shortcodes in `post_content` speichern (Avada, Divi, WPBakery), findet der Scanner selbst. Beliebig viele Zeilen vor dem Speichern („Weitere Seite hinzufügen“, `assets/admin/settings.js`; ohne JavaScript eine leere Zeile je Speichern); Abschnitt 4 und 5 |
 
 **Basic Auth** wie TYPO3 (`ExtensionSettings::backendCredentials()`): Benutzer und Passwort aus der Adresse, URL-dekodiert, gehen nur als `Authorization: Basic …` an den Server-zu-Server-Abruf. Die Basisadresse, mit der alles andere arbeitet (Cache-Schlüssel, Logs, Abgleich-Hinweis, CSP-Doku), enthält sie nie. Auf der Einstellungsseite erscheint das Passwort maskiert; ein leer gelassenes Passwortfeld behält das gespeicherte. Besucher laden Assets weiter direkt vom Backend – `/output/` und `/files/` müssen ohne Basic Auth erreichbar sein (README, wie TYPO3).
 
@@ -104,15 +105,17 @@ Eine **Detailseite** ist eine veröffentlichte Seite mit dem Block „ausstello 
 
 Je Detailseite eine Regel `^<seitenpfad>/([A-Za-z0-9-]{1,200})$` → `page_id=<id>&ausstello_termin=$1`.
 
-### Präfix-Zuordnung („Alles in einem“ von Hand)
+### Präfix-Zuordnung („Alles in einem“)
 
-Einstellung „Detail-Präfix → Detail-Seite“, z. B. `/veranstaltungen/` → Seite „Termin“: zusätzliche Regel `^veranstaltungen/([A-Za-z0-9-]{1,200})$` → diese Seite. Damit Liste auf `/veranstaltungen`, Termine unter `/veranstaltungen/<titel>`; im Backend Listen-URL `/veranstaltungen`, Detail-Präfix `/veranstaltungen/` (wie Next.js).
+Präfix aus ausstello mit der „Seite mit Detail-Block“, z. B. `/veranstaltungen/` → Seite „Termin“: zusätzliche Regel `^veranstaltungen/([A-Za-z0-9-]{1,200})$` → diese Seite. Damit Liste auf `/veranstaltungen`, Termine unter `/veranstaltungen/<titel>`; im Backend Listen-URL `/veranstaltungen`, Detail-Präfix `/veranstaltungen/` (wie Next.js).
 
 - **Echte Seiten gewinnen:** Gibt es unter dem Präfix eine echte Seite (`/veranstaltungen/anfahrt`), zeigt WordPress diese Seite, nicht einen Termin „anfahrt“.
 - Die eigene Adresse der Detailseite ohne Segment ist ein 404 (wie TYPO3: Detail ohne Termin). Sie fehlt deshalb in der WordPress-Sitemap (Kern, Yoast, Rank Math – jeweilige Ausschluss-Möglichkeit, in der Umsetzung prüfen).
-- **Präfix aus ausstello (Feedback nach 0.0.3):** Das Präfix muss 1:1 mit dem Detail-Pfad im Backend („Veröffentlichung → Integration“) übereinstimmen; doppelt gepflegt war das die häufigste Fehlerquelle. Deshalb liest das Plugin es aus der ersten Termin-Adresse der Backend-Sitemap ab (`Routing\DetailPrefix::detect`, alles vor dem letzten Segment, relativ zur Adresse der Website) und speichert es in `ausstello_detected_prefix` (`Routing\PrefixSync`: beim Aufruf der Einstellungen und per WP-Cron zweimal am Tag). Ohne Termine, bei fremder Domain oder ohne Backend bleibt der letzte Wert. Kein neuer Backend-Endpunkt: Das Plugin wird oft eingerichtet, bevor das Backend fertig ist, und soll mit jedem Backend-Stand laufen.
-- **Eingabe:** Das Feld „Detail-Präfix“ bleibt für den Fall, dass sich nichts ermitteln lässt; leer = automatisch, von Hand eingetragen geht vor. Detail-Seite: gewählt, sonst die einzige Detailseite. Ist das Präfix selbst der Pfad einer Detailseite, braucht es keine eigene Regel (`DetailPrefix::resolve`).
-- **Abgleich:** Die Einstellungsseite meldet rot, oben und am Feld (`Admin\BackendCheck::problems`): Termin-Adressen auf einer anderen Domain; Präfix weder ermittelt noch eingetragen; von Hand eingetragenes Präfix weicht von ausstello ab; keine oder keine gewählte Detail-Seite; Präfix `/` (Termine direkt unter der Domain, nicht unterstützt).
+- **Präfix nur aus ausstello (Feedback nach 0.0.3, Feld entfernt nach 0.1.0):** Das Präfix muss 1:1 mit dem Detail-Pfad im Backend („Veröffentlichung → Integration“) übereinstimmen; die Detail-Links baut ohnehin allein das Backend (Domain + Detail-Pfad), ein abweichendes Präfix in WordPress erzeugte nur Adressen, auf die nichts verlinkt und deren Canonical woandershin zeigt. Deshalb gibt es in WordPress kein Feld dafür: Das Plugin liest das Präfix aus der ersten Termin-Adresse der Backend-Sitemap ab (`Routing\DetailPrefix::detect`, alles vor dem letzten Segment) und speichert es in `ausstello_detected_prefix` (`Routing\PrefixSync`: beim Aufruf der Einstellungen und stündlich per WP-Cron, damit nach dem ersten veröffentlichten Termin oder einem geänderten Pfad keine Detailseite lange 404 ist). Ohne Termine oder ohne Backend bleibt der letzte Wert. Kein neuer Backend-Endpunkt: Das Plugin soll mit jedem Backend-Stand laufen.
+- **Andere Domain:** Baut das Backend die Links für eine andere Domain (Staging gegen das Live-Backend, `www`), gilt der Pfad trotzdem; die Einstellungsseite meldet die Domain nur. Einen Unterordner der WordPress-Adresse zieht `detect` nur bei gleicher Domain ab.
+- **Seite mit Detail-Block:** Option `ausstello_prefix_mapping` (Name historisch) enthält nur noch `pageId`; gewählt, sonst die einzige Detailseite; eine gewählte Seite ohne Detail-Block zählt nicht. Ist das Präfix selbst der Pfad einer Detailseite, braucht es keine eigene Regel (`DetailPrefix::resolve`). Ein früher von Hand eingetragenes `prefix` wird ignoriert und fällt beim nächsten Speichern weg; die Rewrite-Regeln folgen über ihre Signatur von selbst.
+- **Mögliche Erweiterung:** Das Backend könnte `remoteDetailPrefixUrl` direkt ausgeben (dann auch ohne veröffentlichte Termine und unabhängig vom Sitemap-Format); der Sitemap-Abgleich bliebe Rückfall für ältere Backends.
+- **Abgleich:** Die Einstellungsseite meldet rot, oben und am Feld „Seite mit Detail-Block“ (`Admin\BackendCheck::problems`): Termin-Adressen auf einer anderen Domain (nur Hinweis, Pfad gilt); Präfix noch nicht ermittelt; keine oder keine gewählte Detail-Seite; Präfix `/` (Termine direkt unter der Domain, nicht unterstützt).
 
 ### Schrägstrich am Ende (Entscheidung 6)
 

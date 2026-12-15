@@ -39,6 +39,39 @@ final class BackendUrlFieldTest extends TestCase
         yield 'kein Host' => ['https://', '', false, $stored, ''];
     }
 
+    public function test_displayHostAndUser_splitTheStoredAddress(): void
+    {
+        $stored = 'https://stage%40w:geh%23eim@backend.example:8443';
+        self::assertSame('https://backend.example:8443', BackendUrlField::displayHost($stored));
+        self::assertSame('stage@w', BackendUrlField::user($stored));
+        self::assertSame('', BackendUrlField::user('https://backend.example'));
+        self::assertSame('', BackendUrlField::displayHost(''));
+    }
+
+    /**
+     * @return iterable<string, array{string, bool, string, string, string, string}>
+     */
+    public static function forms(): iterable
+    {
+        $stored = 'https://stage:alt%23pw@backend.example';
+        yield 'ohne Haken keine Zugangsdaten' => ['https://backend.example', false, 'stage', 'neu', $stored, 'https://backend.example'];
+        yield 'Haken weg loescht gespeicherte Zugangsdaten' => ['https://backend.example', false, '', '', $stored, 'https://backend.example'];
+        yield 'Zugangsdaten in der Adresse gelten auch ohne Haken' => ['https://stage:direkt@backend.example', false, '', '', '', 'https://stage:direkt@backend.example'];
+        yield 'Benutzer und Passwort aus den Feldern' => ['https://backend.example', true, 'stage@w', 'neu#pw', '', 'https://stage%40w:neu%23pw@backend.example'];
+        yield 'leeres Passwortfeld behaelt das gespeicherte' => ['https://backend.example', true, 'stage', '', $stored, $stored];
+        yield 'anderer Benutzer bekommt das alte Passwort nicht' => ['https://backend.example', true, 'andere', '', $stored, 'https://andere@backend.example'];
+        yield 'anderer Host bekommt das alte Passwort nicht' => ['https://neu.example', true, 'stage', '', $stored, 'https://stage@neu.example'];
+        yield 'Haken ohne Benutzer: keine Zugangsdaten' => ['https://backend.example', true, '', 'pw', $stored, 'https://backend.example'];
+        yield 'Benutzerfeld geht vor der Adresse' => ['https://alt@backend.example', true, 'stage', '', $stored, $stored];
+        yield 'leere Adresse' => ['', true, 'stage', 'pw', $stored, ''];
+    }
+
+    #[DataProvider('forms')]
+    public function test_fromForm(string $url, bool $auth, string $user, string $password, string $stored, string $expected): void
+    {
+        self::assertSame($expected, BackendUrlField::fromForm($url, $auth, $user, $password, $stored));
+    }
+
     #[DataProvider('combinations')]
     public function test_combine(string $url, string $password, bool $remove, string $stored, string $expected): void
     {

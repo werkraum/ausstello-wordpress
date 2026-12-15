@@ -14,27 +14,15 @@ final class SettingsSanitizer
     private const MAX_TIMEOUT = 60.0;
     private const DEFAULT_CACHE = 300;
     private const PAGE_TYPES = ['list', 'detail'];
-    /** Pfadsegment eines Praefixes (unreservierte Zeichen, keine . oder ..) */
-    private const SEGMENT = '/^(?!\.{1,2}$)[A-Za-z0-9._~-]+$/';
 
     /**
-     * Praefix '' = automatisch aus ausstello, Seite 0 = automatisch (die einzige Detailseite).
+     * „Seite mit Detail-Block“, 0 = automatisch (die einzige Detailseite).
      *
-     * @return array{prefix: string, pageId: int}|null null = Praefix mit ungueltigen Zeichen
+     * @return array{pageId: int}
      */
-    public static function prefixMapping(mixed $input): ?array
+    public static function detailPage(mixed $input): array
     {
-        $input = is_array($input) ? $input : [];
-        $pageId = self::pageId($input['pageId'] ?? null);
-        $prefix = is_string($input['prefix'] ?? null) ? trim(trim($input['prefix']), '/') : '';
-        $segments = array_values(array_filter(explode('/', $prefix), static fn (string $s): bool => $s !== ''));
-        foreach ($segments as $segment) {
-            if (preg_match(self::SEGMENT, $segment) !== 1) {
-                return null;
-            }
-        }
-
-        return ['prefix' => $segments === [] ? '' : '/' . implode('/', $segments) . '/', 'pageId' => $pageId];
+        return ['pageId' => self::pageId(is_array($input) ? ($input['pageId'] ?? null) : null)];
     }
 
     /**

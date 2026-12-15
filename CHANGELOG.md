@@ -1,5 +1,22 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Einstellungen: Die Detail-Seite hat eine eigene Zeile „Seite mit Detail-Block“ mit Erklärung;
+  zur Auswahl stehen nur Seiten mit dem Block „ausstello Detail-Seite“ (oder `[ausstello_detail]`).
+- Einstellungen: Benutzer und Passwort für ein Backend hinter Basic Auth erscheinen erst nach dem
+  Haken „Das Backend ist zusätzlich mit Benutzer und Passwort geschützt“, der Benutzer hat ein
+  eigenes Feld. Haken entfernen löscht die Zugangsdaten.
+- Einstellungen: „Weitere ausstello-Seiten“ nimmt beliebig viele Seiten auf einmal auf („Weitere
+  Seite hinzufügen“, „Entfernen“) statt einer neuen Zeile je Speichern. Die Beschreibung nennt
+  die Seitenbaukästen, für die die Einstellung gedacht ist.
+- Einstellungen: Das Feld „Detail-Präfix“ entfällt. Der Pfad kommt nur noch aus ausstello und
+  steht zur Information auf der Einstellungsseite; ein früher von Hand eingetragenes Präfix
+  gilt nicht mehr. Er wird jetzt auch übernommen, wenn ausstello die Links für eine andere
+  Domain baut (Staging), die Einstellungsseite weist dann nur darauf hin. Abgleich stündlich
+  statt zweimal am Tag.
+- Plugin-Autoren: artismedia GmbH und werkraum Digitalmanufaktur GmbH.
+
 ## 0.1.0
 
 - Block-Editor: Die ausstello-Einstellungen von Liste und Teaser-Liste stehen oben in der

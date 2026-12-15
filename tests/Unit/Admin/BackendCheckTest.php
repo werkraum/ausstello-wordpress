@@ -10,12 +10,13 @@ use Werkraum\Ausstello\Admin\BackendCheck;
 final class BackendCheckTest extends TestCase
 {
     private const HOME = 'https://site.example';
-    private const AUTO = ['prefix' => '', 'pageId' => 0];
+    private const AUTO = 0;
     private const DETAIL = [4 => '/veranstaltungen/detail'];
 
-    public function test_automaticPrefixWithTheOnlyDetailPage_isFine(): void
+    public function test_prefixFromAusstelloWithTheOnlyDetailPage_isFine(): void
     {
         self::assertSame([], BackendCheck::problems('https://site.example/veranstaltungen/rosen-1', self::HOME, self::AUTO, '/veranstaltungen/', self::DETAIL));
+        self::assertSame([], BackendCheck::problems('https://site.example/wp/veranstaltungen/rosen-1', 'https://site.example/wp', 4, '/veranstaltungen/', self::DETAIL));
     }
 
     public function test_backendLinksToTheDetailPageItself_isFine(): void
@@ -23,48 +24,25 @@ final class BackendCheckTest extends TestCase
         self::assertSame([], BackendCheck::problems('https://site.example/Veranstaltungen/Detail/rosen-1', self::HOME, self::AUTO, '/Veranstaltungen/Detail/', self::DETAIL));
     }
 
-    public function test_matchingManualPrefix_isFine(): void
+    public function test_otherDomain_isReportedButThePathStillWorks(): void
     {
-        self::assertSame([], BackendCheck::problems('https://site.example/veranstaltungen/rosen-1', self::HOME, ['prefix' => '/veranstaltungen/', 'pageId' => 4], '/veranstaltungen/', self::DETAIL));
-        self::assertSame([], BackendCheck::problems('https://site.example/wp/veranstaltungen/rosen-1', 'https://site.example/wp', ['prefix' => '/veranstaltungen/', 'pageId' => 4], null, self::DETAIL));
-    }
-
-    public function test_otherDomain(): void
-    {
-        $problems = BackendCheck::problems('https://andere.example/veranstaltungen/rosen-1', self::HOME, self::AUTO, null, self::DETAIL);
+        $problems = BackendCheck::problems('https://andere.example/veranstaltungen/rosen-1', self::HOME, self::AUTO, '/veranstaltungen/', self::DETAIL);
 
         self::assertCount(1, $problems);
         self::assertFalse($problems[0]['field']);
         self::assertStringContainsString('andere.example', $problems[0]['message']);
         self::assertStringContainsString('site.example', $problems[0]['message']);
+        self::assertStringContainsString('Staging', $problems[0]['message']);
     }
 
-    public function test_nothingDetectedAndNoManualPrefix_asksForManualEntry(): void
+    public function test_nothingDetected_saysItFollowsAutomatically(): void
     {
         $problems = BackendCheck::problems(null, self::HOME, self::AUTO, null, self::DETAIL);
 
         self::assertCount(1, $problems);
         self::assertTrue($problems[0]['field']);
-        self::assertStringContainsString('von Hand eintragen', $problems[0]['message']);
-        self::assertStringContainsString('1:1', $problems[0]['message']);
-    }
-
-    public function test_manualPrefixDiffersFromBackend(): void
-    {
-        $problems = BackendCheck::problems('https://site.example/termine/rosen-1', self::HOME, ['prefix' => '/veranstaltungen/', 'pageId' => 4], '/termine/', self::DETAIL);
-
-        self::assertCount(1, $problems);
-        self::assertTrue($problems[0]['field']);
-        self::assertStringContainsString('/termine/', $problems[0]['message']);
-        self::assertStringContainsString('1:1', $problems[0]['message']);
-    }
-
-    public function test_manualPrefixDiffersFromLastDetected_withoutCurrentEvents(): void
-    {
-        $problems = BackendCheck::problems(null, self::HOME, ['prefix' => '/veranstaltungen/', 'pageId' => 4], '/termine/', self::DETAIL);
-
-        self::assertCount(1, $problems);
-        self::assertStringContainsString('/termine/', $problems[0]['message']);
+        self::assertStringContainsString('automatisch', $problems[0]['message']);
+        self::assertStringNotContainsString('von Hand', $problems[0]['message']);
     }
 
     public function test_noDetailPage(): void
@@ -77,12 +55,12 @@ final class BackendCheckTest extends TestCase
 
     public function test_severalDetailPages_needAChoice(): void
     {
-        $pages = [...self::DETAIL, 9 => '/baukasten-termin'];
+        $pages = self::DETAIL + [9 => '/baukasten-termin'];
         $problems = BackendCheck::problems('https://site.example/veranstaltungen/rosen-1', self::HOME, self::AUTO, '/veranstaltungen/', $pages);
 
         self::assertCount(1, $problems);
-        self::assertStringContainsString('Bitte die Detail-Seite wählen', $problems[0]['message']);
-        self::assertSame([], BackendCheck::problems('https://site.example/veranstaltungen/rosen-1', self::HOME, ['prefix' => '', 'pageId' => 4], '/veranstaltungen/', $pages));
+        self::assertStringContainsString('Bitte die Seite mit Detail-Block wählen', $problems[0]['message']);
+        self::assertSame([], BackendCheck::problems('https://site.example/veranstaltungen/rosen-1', self::HOME, 4, '/veranstaltungen/', $pages));
     }
 
     public function test_rootPrefix_isNotSupported(): void

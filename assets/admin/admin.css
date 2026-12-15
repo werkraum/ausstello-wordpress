@@ -11,3 +11,8 @@
 .ausstello-admin .ausstello-inline { display: inline; }
 .ausstello-admin .ausstello-highlight td { background: #f0f6fc; }
 .ausstello-admin [hidden] { display: none !important; }
+
+/* Einstellungen */
+.ausstello-admin .ausstello-auth-fields { border-left: 4px solid #dcdcde; padding-left: 12px; margin: 4px 0 8px; }
+.ausstello-admin .ausstello-extra-row { margin: 0 0 8px; }
+.ausstello-admin .ausstello-extra-remove { margin-left: 8px; color: #b32d2e; }

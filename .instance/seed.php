@@ -106,8 +106,8 @@ $builderDetail = $seedPage('Baukasten-Termin', 'baukasten-termin', $builderNote,
 
 update_option('show_on_front', 'page');
 update_option('page_on_front', $start);
-// Praefix automatisch aus ausstello (Sitemap), die Seite von Hand: es gibt zwei Detailseiten
-update_option(Settings::OPTIONS['prefix_mapping'], ['prefix' => '', 'pageId' => $detail]);
+// Praefix kommt aus ausstello (Sitemap), die Seite von Hand: es gibt zwei Detailseiten
+update_option(Settings::OPTIONS['prefix_mapping'], ['pageId' => $detail]);
 update_option(Settings::OPTIONS['extra_pages'], [
     ['pageId' => $builderList, 'type' => 'list'],
     ['pageId' => $builderDetail, 'type' => 'detail'],

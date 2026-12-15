@@ -27,9 +27,12 @@ final readonly class Menu
     {
         add_menu_page('ausstello', 'ausstello', 'edit_pages', self::SHORTCODES, [$this->shortcodes, 'render'], self::icon(), 58);
         $shortcodes = add_submenu_page(self::SHORTCODES, __('ausstello Shortcodes', 'ausstello'), __('Shortcodes', 'ausstello'), 'edit_pages', self::SHORTCODES, [$this->shortcodes, 'render']);
-        add_submenu_page(self::SHORTCODES, __('ausstello Einstellungen', 'ausstello'), __('Einstellungen', 'ausstello'), 'manage_options', self::SETTINGS, [$this->settings, 'render']);
+        $settings = add_submenu_page(self::SHORTCODES, __('ausstello Einstellungen', 'ausstello'), __('Einstellungen', 'ausstello'), 'manage_options', self::SETTINGS, [$this->settings, 'render']);
         if (is_string($shortcodes)) {
             add_action('admin_print_scripts-' . $shortcodes, [$this->shortcodes, 'enqueue']);
+        }
+        if (is_string($settings)) {
+            add_action('admin_print_scripts-' . $settings, [$this->settings, 'enqueue']);
         }
     }
 

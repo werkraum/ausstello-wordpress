@@ -80,8 +80,7 @@ final class Rewrite
     {
         $detailPages = PageRegistry::fromOption()->detailPages();
         $settings = Settings::fromWordPress();
-        $input = $settings->prefixMapping();
 
-        return DetailRoutes::rules($detailPages, DetailPrefix::resolve($input['prefix'], $input['pageId'], $settings->detectedPrefix(), $detailPages)['mapping']);
+        return DetailRoutes::rules($detailPages, DetailPrefix::resolve($settings->detailPageId(), $settings->detectedPrefix(), $detailPages)['mapping']);
     }
 }

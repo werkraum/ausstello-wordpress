@@ -9,33 +9,13 @@ use Werkraum\Ausstello\Admin\SettingsSanitizer;
 
 final class SettingsSanitizerTest extends TestCase
 {
-    public function test_prefix_isNormalized(): void
+    public function test_detailPage_keepsOnlyThePage(): void
     {
-        foreach (['veranstaltungen', '/veranstaltungen', 'veranstaltungen/', ' /veranstaltungen/ ', '//veranstaltungen//'] as $input) {
-            self::assertSame(['prefix' => '/veranstaltungen/', 'pageId' => 7], SettingsSanitizer::prefixMapping(['prefix' => $input, 'pageId' => '7']), $input);
-        }
-        self::assertSame(['prefix' => '/programm/termine/', 'pageId' => 7], SettingsSanitizer::prefixMapping(['prefix' => 'programm/termine', 'pageId' => 7]));
-    }
-
-    public function test_prefix_emptyOrWithoutPage_isAutomatic(): void
-    {
-        self::assertSame(['prefix' => '', 'pageId' => 7], SettingsSanitizer::prefixMapping(['prefix' => '', 'pageId' => 7]));
-        self::assertSame(['prefix' => '', 'pageId' => 7], SettingsSanitizer::prefixMapping(['prefix' => ' / ', 'pageId' => 7]));
-        self::assertSame(['prefix' => '/veranstaltungen/', 'pageId' => 0], SettingsSanitizer::prefixMapping(['prefix' => 'veranstaltungen', 'pageId' => 0]));
-        self::assertSame(['prefix' => '/veranstaltungen/', 'pageId' => 0], SettingsSanitizer::prefixMapping(['prefix' => 'veranstaltungen', 'pageId' => 'x']));
-        self::assertSame(['prefix' => '', 'pageId' => 0], SettingsSanitizer::prefixMapping('kaputt'));
-    }
-
-    public function test_prefix_invalidCharacters_isNull(): void
-    {
-        foreach ([
-            ['prefix' => 'ver anstaltungen', 'pageId' => 7],
-            ['prefix' => 'a/../b', 'pageId' => 7],
-            ['prefix' => '<script>', 'pageId' => 7],
-            ['prefix' => 'https://evil.example/x', 'pageId' => 7],
-        ] as $input) {
-            self::assertNull(SettingsSanitizer::prefixMapping($input), (string) json_encode($input));
-        }
+        self::assertSame(['pageId' => 7], SettingsSanitizer::detailPage(['pageId' => '7']));
+        // Ein frueher von Hand eingetragenes Praefix faellt beim Speichern weg
+        self::assertSame(['pageId' => 7], SettingsSanitizer::detailPage(['prefix' => '/termine/', 'pageId' => 7]));
+        self::assertSame(['pageId' => 0], SettingsSanitizer::detailPage(['pageId' => 'x']));
+        self::assertSame(['pageId' => 0], SettingsSanitizer::detailPage('kaputt'));
     }
 
     public function test_extraPages(): void

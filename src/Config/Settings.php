@@ -136,21 +136,15 @@ final class Settings
     }
 
     /**
-     * Eingabe „Detail-Präfix → Detail-Seite“: Praefix (immer /x/, '' = automatisch aus
-     * ausstello) und Detail-Seite (0 = automatisch, die einzige Detailseite). Welches
-     * Praefix gilt, entscheidet Routing\DetailPrefix::resolve().
-     *
-     * @return array{prefix: string, pageId: int}
+     * „Seite mit Detail-Block“ (0 = automatisch, die einzige Detailseite). Die Option
+     * hiess frueher „Detail-Präfix → Detail-Seite“; ein dort von Hand eingetragenes
+     * Praefix gilt nicht mehr, das Praefix kommt nur aus ausstello (detectedPrefix()).
      */
-    public function prefixMapping(): array
+    public function detailPageId(): int
     {
         $mapping = $this->values['prefix_mapping'] ?? null;
-        if (!is_array($mapping)) {
-            return ['prefix' => '', 'pageId' => 0];
-        }
-        $prefix = is_string($mapping['prefix'] ?? null) ? trim(trim($mapping['prefix']), '/') : '';
 
-        return ['prefix' => $prefix === '' ? '' : '/' . $prefix . '/', 'pageId' => self::positiveInt($mapping['pageId'] ?? null) ?? 0];
+        return is_array($mapping) ? (self::positiveInt($mapping['pageId'] ?? null) ?? 0) : 0;
     }
 
     /**

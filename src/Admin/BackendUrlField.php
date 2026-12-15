@@ -23,9 +23,47 @@ final class BackendUrlField
         return self::build($parts['host'], $parts['port'], $parts['user'], null);
     }
 
+    /**
+     * Adresse ohne Benutzer und Passwort (Feld „Backend-Adresse“).
+     */
+    public static function displayHost(string $stored): string
+    {
+        $parts = self::parts($stored);
+
+        return $parts === null ? '' : self::build($parts['host'], $parts['port'], '', null);
+    }
+
+    /**
+     * Benutzer im Klartext (Feld „Benutzer“), '' ohne Basic Auth.
+     */
+    public static function user(string $stored): string
+    {
+        return rawurldecode(self::parts($stored)['user'] ?? '');
+    }
+
     public static function hasPassword(string $stored): bool
     {
         return (self::parts($stored)['pass'] ?? '') !== '';
+    }
+
+    /**
+     * Formular mit Schalter „Basic Auth“: aus = Adresse ohne Zugangsdaten (ausser sie
+     * stehen in der eingegebenen Adresse selbst, etwa aus einer Mail kopiert). An = der
+     * Benutzer aus dem eigenen Feld (sonst aus der Adresse), das Passwort wie combine().
+     */
+    public static function fromForm(string $urlInput, bool $auth, string $userInput, string $passwordInput, string $stored): string
+    {
+        $input = self::parts($urlInput);
+        if ($input === null) {
+            return '';
+        }
+        $user = trim($userInput) !== '' ? rawurlencode(trim($userInput)) : $input['user'];
+        if ((!$auth && $input['user'] === '') || $user === '') {
+            return self::build($input['host'], $input['port'], '', null);
+        }
+        $pass = $user === $input['user'] ? $input['pass'] : '';
+
+        return self::combine(self::build($input['host'], $input['port'], $user, $pass), $passwordInput, false, $stored);
     }
 
     public static function combine(string $urlInput, string $passwordInput, bool $removePassword, string $stored): string

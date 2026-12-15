@@ -18,40 +18,40 @@ final class BackendCheck
 
     /**
      * @param string|null $exampleDetailUrl erster Eintrag der Backend-Sitemap (null: keine Termine oder nicht erreichbar)
-     * @param array{prefix: string, pageId: int} $input Eingabe „Detail-Präfix → Detail-Seite“
+     * @param int $pageId gewaehlte „Seite mit Detail-Block“ (0 = automatisch)
      * @param string|null $detected zuletzt aus ausstello ermitteltes Praefix
      * @param array<int, string> $detailPages Seiten-Id => Pfad
-     * @return list<array{message: string, field: bool}> field: gehoert zum Feld „Detail-Präfix“
+     * @return list<array{message: string, field: bool}> field: gehoert zum Feld „Seite mit Detail-Block“
      */
-    public static function problems(?string $exampleDetailUrl, string $homeUrl, array $input, ?string $detected, array $detailPages): array
+    public static function problems(?string $exampleDetailUrl, string $homeUrl, int $pageId, ?string $detected, array $detailPages): array
     {
-        $backendPrefix = $detected;
+        $problems = [];
         if ($exampleDetailUrl !== null) {
             $detection = DetailPrefix::detect($exampleDetailUrl, $homeUrl);
-            if ($detection['prefix'] === null) {
-                return [[
+            if ($detection['foreign']) {
+                // Pfad gilt trotzdem (Staging gegen das Live-Backend); Links und Canonical
+                // fuehren aber auf die andere Domain
+                $problems[] = [
                     'message' => sprintf(
-                        'Das Backend erzeugt Termin-Adressen auf %s (z. B. %s), diese Website ist %s. Bitte in ausstello unter %s die Adresse dieser Website eintragen.',
+                        'ausstello baut die Termin-Links für %s (z. B. %s), diese Website ist %s. Auf einer Staging-Seite ist das normal; ist dies die Live-Seite, bitte in ausstello unter %s die Adresse dieser Website eintragen.',
                         $detection['host'],
                         $exampleDetailUrl,
                         strtolower((string) parse_url($homeUrl, PHP_URL_HOST)),
                         self::WHERE,
                     ),
                     'field' => false,
-                ]];
+                ];
             }
-            $backendPrefix = $detection['prefix'];
         }
 
-        $resolved = DetailPrefix::resolve($input['prefix'], $input['pageId'], $detected, $detailPages);
+        $resolved = DetailPrefix::resolve($pageId, $detected, $detailPages);
         if ($resolved['prefix'] === null) {
-            return [self::field(sprintf(
-                'Das Detail-Präfix ließ sich nicht aus ausstello ermitteln (noch keine veröffentlichten Termine oder Backend nicht erreichbar). Bitte von Hand eintragen – es muss 1:1 mit dem Detail-Pfad in ausstello unter %s übereinstimmen.',
+            return [...$problems, self::field(sprintf(
+                'Der Detail-Pfad ließ sich noch nicht aus ausstello ermitteln (noch keine veröffentlichten Termine oder Backend nicht erreichbar). Das Plugin übernimmt ihn automatisch, sobald ausstello Termine veröffentlicht; prüfen Sie sonst den Detail-Pfad unter %s.',
                 self::WHERE,
             ))];
         }
 
-        $problems = [];
         if ($resolved['prefix'] === '/') {
             $problems[] = self::field(sprintf(
                 'Termin-Adressen direkt unter der Domain (/<termin>) gehen nicht. Bitte in ausstello unter %s einen Detail-Pfad wie /veranstaltungen/ eintragen.',
@@ -59,22 +59,8 @@ final class BackendCheck
             ));
         } elseif ($resolved['pageId'] === null) {
             $problems[] = self::field($detailPages === []
-                ? sprintf('Es gibt noch keine Detail-Seite für die Termine unter %s. Bitte eine Seite mit dem Block „ausstello Detail-Seite“ (oder dem Shortcode [ausstello_detail]) anlegen.', $resolved['prefix'])
-                : sprintf('Bitte die Detail-Seite wählen, die die Termine unter %s zeigt.', $resolved['prefix']));
-        }
-
-        if ($resolved['source'] === 'manual' && $backendPrefix !== null) {
-            $served = array_map([PageRegistry::class, 'normalize'], array_values($detailPages));
-            $served[] = PageRegistry::normalize($resolved['prefix']);
-            if (!in_array(PageRegistry::normalize($backendPrefix), $served, true)) {
-                $problems[] = self::field(sprintf(
-                    'ausstello erzeugt Termin-Adressen unter %s%s, hier ist %s eingetragen. Das Detail-Präfix muss 1:1 mit dem Detail-Pfad in ausstello unter %s übereinstimmen. Feld leeren, um es automatisch zu übernehmen.',
-                    $backendPrefix,
-                    $exampleDetailUrl !== null ? ' (z. B. ' . $exampleDetailUrl . ')' : '',
-                    $resolved['prefix'],
-                    self::WHERE,
-                ));
-            }
+                ? sprintf('Es gibt noch keine Seite mit Detail-Block für die Termine unter %s. Bitte eine Seite mit dem Block „ausstello Detail-Seite“ (oder dem Shortcode [ausstello_detail]) anlegen und veröffentlichen.', $resolved['prefix'])
+                : sprintf('Bitte die Seite mit Detail-Block wählen, die die Termine unter %s zeigt.', $resolved['prefix']));
         }
 
         return $problems;

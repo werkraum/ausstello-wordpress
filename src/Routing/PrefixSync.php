@@ -10,9 +10,10 @@ use Werkraum\Ausstello\Sitemap\SitemapSource;
 /**
  * Uebernimmt das Detail-Praefix aus ausstello (Spec Abschnitt 4): liest es aus der
  * ersten Termin-Adresse der Backend-Sitemap und speichert es in der Option
- * ausstello_detected_prefix. Laeuft beim Aufruf der Einstellungen und zweimal am Tag
- * per WP-Cron. Ohne Termine, bei fremder Domain oder ohne Backend bleibt der zuletzt
- * ermittelte Wert. Aendert er sich, erzeugt Rewrite die Regeln beim naechsten Aufruf neu.
+ * ausstello_detected_prefix. Laeuft beim Aufruf der Einstellungen und stuendlich per
+ * WP-Cron (nach dem ersten veroeffentlichten Termin oder einem geaenderten Pfad soll
+ * die Detail-Seite nicht lange 404 sein). Auch bei fremder Domain (Staging); ohne
+ * Termine oder ohne Backend bleibt der zuletzt ermittelte Wert. Aendert er sich, erzeugt Rewrite die Regeln beim naechsten Aufruf neu.
  */
 final class PrefixSync
 {
@@ -28,8 +29,10 @@ final class PrefixSync
             $this->sync();
         });
         add_action('admin_init', static function (): void {
-            if (wp_next_scheduled(self::CRON) === false) {
-                wp_schedule_event(time(), 'twicedaily', self::CRON);
+            // Bis 0.1.0 zweimal am Tag: alten Plan ersetzen
+            if (wp_get_schedule(self::CRON) !== 'hourly') {
+                wp_clear_scheduled_hook(self::CRON);
+                wp_schedule_event(time(), 'hourly', self::CRON);
             }
         });
     }
