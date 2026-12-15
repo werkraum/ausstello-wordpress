@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       ausstello
  * Description:       Termine aus ausstello auf WordPress-Seiten: Liste mit Filtern, Teaser und Detailseite mit vollständigen SEO-Daten.
- * Version:           0.1.0
+ * Version:           0.1.1
  * Requires at least: 6.5
  * Requires PHP:      8.2
  * Author:            artismedia GmbH und werkraum Digitalmanufaktur GmbH
@@ -17,7 +17,7 @@ declare(strict_types=1);
 defined('ABSPATH') || exit;
 
 // Version nur zusammen mit dem Plugin-Header aendern (Release-Workflow prueft beides).
-define('AUSSTELLO_VERSION', '0.1.0');
+define('AUSSTELLO_VERSION', '0.1.1');
 define('AUSSTELLO_FILE', __FILE__);
 define('AUSSTELLO_DIR', __DIR__ . '/');
 

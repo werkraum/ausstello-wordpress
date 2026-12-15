@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## 0.1.1
 
 - Einstellungen: Die Detail-Seite hat eine eigene Zeile „Seite mit Detail-Block“ mit Erklärung;
   zur Auswahl stehen nur Seiten mit dem Block „ausstello Detail-Seite“ (oder `[ausstello_detail]`).
